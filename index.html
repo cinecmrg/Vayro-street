@@ -666,7 +666,7 @@ function taxa(canal, p){
   return p*num(t.diretaPct)/100 + num(t.diretaFixa);
 }
 function pecasRef(){ var a=num(S.calc.pecasMes); if(a>0) return a; var b=num(S.plano&&S.plano.pecasMes); return b>0?b:40; }
-function custoPeca(){ return custoVariavel()+fixoPorPeca(); }
+function custoPeca(){ return custoVariavel(); }
 function precoIdeal(canal, custo, margem){
   var m=margem/100;
   for(var cent=100; cent<=500000; cent++){
@@ -825,7 +825,7 @@ function telaFinProdutos(){
     h+='<div class="pitem'+(selP[p.id]?' sel':'')+'" data-q="'+esc(normTxt([p.nome,p.modelo,p.cor,p.sku].join(" ")))+'"><label class="pck"><input type="checkbox" data-selp="'+p.id+'"'+(selP[p.id]?' checked':'')+'></label>';
     h+='<div class="pclick" data-ficha="'+p.id+'">'+thumb(p)+'<div class="i"><b>'+esc(p.nome||"Sem nome")+'</b><small>'+[esc(p.modelo||""),q>0?q+' em estoque':'<span class="neg">sem estoque</span>','custo '+R(k.custo),'lucro '+'<span class="'+(k.lucro>=0?"pos":"neg")+'">'+R(k.lucro)+'</span>'].filter(Boolean).join(' · ')+'</small></div><div class="ppreco">'+(k.preco?R(k.preco):'—')+'</div><span class="tile-go">›</span></div></div>';
   });
-  h+=NADA+'</div><div class="small">Custo = custo médio da peça (atualiza sozinho a cada compra) + suprimentos. Lucro por peça já desconta a taxa da Shopee e a parte dos custos fixos ('+R(fixoPorPeca())+').</div>';
+  h+=NADA+'</div><div class="small">Custo = custo médio da peça (atualiza sozinho a cada compra) + suprimentos. Lucro por peça desconta a taxa da Shopee e o custo. O DAS ('+R(fixosTotal())+'/mês) sai do lucro do mês, não de cada peça.</div>';
   return h;
 }
 
@@ -889,7 +889,7 @@ function prevFicha(){
   var sup=0; f.querySelectorAll(".sup-row").forEach(function(r){ var x=lerSup(r), val=supValor(x), ins=x.ins&&insumo(x.ins), c=r.querySelector(".sup-c"); sup+=val;
     if(c) c.innerHTML = ins ? (ins.unidade==="metro" ? ((x.larg&&x.alt)?'<small>'+metrosDTF(ins,x.larg,x.alt).toFixed(3).replace(".",",")+' m</small>':'') : '')+'<b>'+R(val)+'</b>'+(num(ins.preco)?'':'<small class="neg">sem preço</small>') : '<b>'+R(val)+'</b>'; });
   var st=document.getElementById("supTot"); if(st) st.textContent=R(sup);
-  var custo=num(f.cm.value)+sup, pr=num(f.pShopee.value)||num(f.pDireta.value), tx=num(f.pShopee.value)?taxa("shopee",num(f.pShopee.value)):0, fx=fixoPorPeca(), lucro=pr-tx-custo-fx;
+  var custo=num(f.cm.value)+sup, pr=num(f.pShopee.value)||num(f.pDireta.value), tx=num(f.pShopee.value)?taxa("shopee",num(f.pShopee.value)):0, fx=0, lucro=pr-tx-custo-fx;
   var el=document.getElementById("fiRes");
   if(el) el.innerHTML='<div><span>Custo</span><b>'+R(custo)+'</b></div><div><span>Preço</span><b>'+(pr?R(pr):'—')+'</b></div><div><span>Lucro/peça</span><b class="'+(lucro>=0?"pos":"neg")+'">'+(pr?R(lucro):'—')+'</b><small>'+(pr?(lucro/pr*100).toFixed(0)+'% · taxa '+R(tx):'')+'</small></div>';
 }
@@ -1317,12 +1317,10 @@ var TELAS_FIN={dinheiro:telaFinanceiro,"fin-produtos":telaFinProdutos,"fin-relat
 function telaPrecos(soCalc){
   var c=S.calc;
   function inp(k,l,ph){return '<label class="f"><span>'+l+'</span><input inputmode="decimal" data-calc="'+k+'" value="'+esc(c[k])+'" placeholder="'+(ph||"0")+'"></label>';}
-  var h='<div class="card"><h2>④ Calculadora de preço</h2><div class="sub mb">Escolham a margem que querem e vejam o preço certo pra cada canal, já com taxa, custo da peça e custos fixos.</div>';
+  var h='<div class="card"><h2>④ Calculadora de preço</h2><div class="sub mb">Escolham a margem que querem e vejam o preço certo pra cada canal, já com a taxa e o custo da peça. O DAS fica de fora: ele é pago por mês.</div>';
   if(!soCalc){
   h+='<div class="grid g2">'+inp("camiseta","Camiseta lisa (R$)")+inp("estampa","Estampa / DTF (R$)")+inp("embalagem","Embalagem + tag (R$)")+inp("outros","Outros por peça (R$)")+'</div>';
   h+='<div class="small mb">“Outros” = energia, perdas, linha, aquela peça que estraga…</div>';
-  h+='<h3 class="mt">Custos fixos do mês</h3><div class="grid g2">'+inp("fixosMes","Fixos por mês (R$)")+inp("pecasMes","Peças vendidas/mês")+'</div>';
-  h+='<div class="small mb">Fixos = DAS + internet + Canva, etc. Isso é dividido entre as peças vendidas.</div>';
   }
   h+='<label class="f"><span>Margem de lucro desejada: <b id="mLbl" style="color:var(--lime)">'+num(c.margem)+'%</b></span><input type="range" min="5" max="60" step="1" data-calc="margem" value="'+num(c.margem)+'" style="padding:0;accent-color:#c8f53a"></label>';
   h+='</div><div id="resPreco"></div>';
@@ -1345,7 +1343,7 @@ function telaPrecos(soCalc){
 function resultadosPreco(){
   var custo=custoPeca(), m=num(S.calc.margem);
   var box=document.getElementById("resPreco"); if(!box) return;
-  var h='<div class="card"><div class="row"><span class="sub">Custo de cada camiseta</span><b class="disp" style="font-size:20px">'+R(custo)+'</b></div><div class="small">Já inclui '+R(num(S.calc.fixosMes)/pecasRef())+' de custos fixos por peça.</div></div>';
+  var h='<div class="card"><div class="row"><span class="sub">Custo de cada camiseta</span><b class="disp" style="font-size:20px">'+R(custo)+'</b></div><div class="small">Camiseta + DTF + embalagem + outros. O DAS e os outros fixos ('+R(fixosTotal())+'/mês) ficam de fora, porque são pagos por mês.'+(pecasEquilibrio()?' Pra pagar eles, precisam vender umas <b style="color:var(--txt)">'+pecasEquilibrio()+' peças no mês</b>.':'')+'</div></div>';
   h+='<div class="card"><h3>Preço sugerido pra '+m+'% de margem</h3>';
   CANAIS.forEach(function(cn){
     var p=precoIdeal(cn.id,custo,m), p90=arredonda90(p);
@@ -1389,7 +1387,7 @@ function telaProdutos(){
     h+='<div class="row" style="justify-content:flex-end;gap:6px;margin:-4px 0 6px"><button class="btn sm ghost" data-est="'+p.id+'" data-d="-1">−1</button><button class="btn sm ghost" data-est="'+p.id+'" data-d="1">+1</button><button class="btn sm ghost" data-editprod="'+p.id+'">Editar</button></div>';
   });
   h+='</div>';
-  h+='<div class="dica"><b>Comprou mais camisetas?</b> Mandem a foto do pedido no chat do Claude que ele lança no estoque e no Dinheiro. O lucro por peça já desconta custo, taxa da '+cp.n+' e a parte dos custos fixos.</div>';
+  h+='<div class="dica"><b>Comprou mais camisetas?</b> Mandem a foto do pedido no chat do Claude que ele lança no estoque e no Dinheiro. O lucro por peça desconta o custo e a taxa da '+cp.n+'. O DAS sai do lucro do mês.</div>';
   return h;
 }
 
@@ -1605,7 +1603,7 @@ function contaCenario(c){
   var fg=num(c.freteGratis), frete = (fg>0 && liq>=fg) ? 0 : num(c.frete);
   var total=liq+frete, fretePeca = pecas? frete/pecas : 0, medio = pecas? total/pecas : 0;
   var k=contasPlano(), extras=num(S.calc.estampa)+num(S.calc.embalagem)+num(S.calc.outros);
-  var fixPeca = num(S.calc.fixosMes)/pecasRef();
+  var fixPeca = 0; // DAS e outros fixos são pagos por mês, não entram no custo da peça
   var base={fatorDesc: sub>0? liq/sub:1, fretePeca:fretePeca, extras:extras, fixPeca:fixPeca}, lt=0, liqTot=0;
   var vendaTot=0, taxaTot=0;
   itens.forEach(function(i){ var ic=itemConta(i,base); lt+=ic.lucro*ic.q; liqTot+=ic.liq*ic.q; vendaTot+=ic.venda*ic.q; taxaTot+=ic.taxa*ic.q; });
@@ -1667,7 +1665,7 @@ function canalPrincipal(){ var m=S.plano.mix, best="shopee", v=-1; CANAIS.forEac
 function cnObj(id){ return CANAIS.find(function(c){ return c.id===id; }) || CANAIS[0]; }
 function precoProd(p){ var v=num(precoCanal(p, canalPrincipal())); return v>0 ? v : (num(p.pShopee)||num(p.pDireta)||num(p.pShein)); }
 function contaProd(p){
-  var cp=canalPrincipal(), pr=precoProd(p), tx=pr>0?taxa(cp,pr):0, cu=custoUnit(p), fx=fixoPorPeca(), contrib=pr-tx-cu, lucro=contrib-fx;
+  var cp=canalPrincipal(), pr=precoProd(p), tx=pr>0?taxa(cp,pr):0, cu=custoUnit(p), fx=0, contrib=pr-tx-cu, lucro=contrib;
   return {canal:cp, preco:pr, taxa:tx, custo:cu, fixo:fx, contrib:contrib, lucro:lucro, margem: pr>0 ? lucro/pr*100 : 0};
 }
 function produtoRef(){ if(!S.produtos.length) return null; return S.produtos.slice().sort(function(a,b){ return num(b.estoque)-num(a.estoque); })[0]; }
@@ -1756,7 +1754,7 @@ function cardDistribuicao(r){
     var p=produtoRef(); if(!p) return '';
     var k=contaProd(p); if(!(k.preco>0)) return '';
     base=k.preco; titulo='Pra onde vai cada R$ 100 de uma venda';
-    parts=[[k.custo,'Custo da peça','c1'],[k.taxa,'Taxa '+cnObj(k.canal).n,'c2'],[k.fixo,'Custos fixos','c3'],[k.lucro,'Lucro','c4']];
+    parts=[[k.custo,'Custo da peça','c1'],[k.taxa,'Taxa '+cnObj(k.canal).n,'c2'],[k.lucro,'Lucro','c4']];
     nota='Exemplo com '+esc(p.nome)+' a '+R(k.preco)+' na '+cnObj(k.canal).n+'. Quando tiver vendas no mês, aparece o número real.';
   }
   var h='<div class="card"><h3>🧩 '+titulo+'</h3><div class="stack">'+parts.map(function(x){ return '<i class="'+x[2]+'" style="width:'+(Math.max(0,x[0])/base*100)+'%"></i>'; }).join('')+'</div>';
@@ -1833,7 +1831,7 @@ function telaMais(){
 function tipoCusto(cls, t, d){ return '<div class="tipo"><b><i class="dot '+cls+'"></i>'+t+'</b>'+d+'</div>'; }
 function textoFixo(){
   var pe=pecasEquilibrio();
-  return 'Isso dá <b style="color:var(--txt)">'+R(fixoPorPeca())+' por peça</b> ('+R(fixosTotal())+' ÷ '+pecasRef()+' peças). Vendendo mais, esse valor cai.'+(pe?' ⚖️ Pra pagar só os custos fixos, precisam vender umas <b style="color:var(--txt)">'+pe+' peças</b> no mês.':'');
+  return 'Esses custos <b style="color:var(--txt)">não entram no custo de cada peça</b>: são pagos uma vez por mês e saem do lucro do mês.'+(pe?' ⚖️ Pra pagar só os custos fixos, precisam vender umas <b style="color:var(--txt)">'+pe+' peças</b> no mês.':'');
 }
 function pecasEquilibrio(){
   var p=produtoRef(), contrib=null;
@@ -1845,7 +1843,7 @@ function telaCustos(){
   var c=S.calc, cp=cnObj(canalPrincipal());
   function ic(k,l){ return '<label class="f"><span>'+l+'</span><input inputmode="decimal" data-calc="'+k+'" value="'+esc(c[k]==null?"":c[k])+'" placeholder="0,00"></label>'; }
   var h='<div class="card hero"><div class="tag">Custos 🧮</div><h1>Pra onde vai o dinheiro de cada venda</h1><div class="sub">Toda venda paga 3 coisas — o que sobra é o lucro.</div></div>';
-  h+='<div class="tipos mb">'+tipoCusto('c1','Custo da peça','Camiseta, frete da compra, DTF e embalagem. Só vira custo quando a peça é vendida.')+tipoCusto('c2','Taxa da plataforma','Comissão da '+cp.n+' em cada venda. Muda conforme o preço.')+tipoCusto('c3','Custos fixos','DAS, internet, apps… Pagos todo mês, vendendo ou não.')+tipoCusto('c4','Lucro','O que sobra pra empresa crescer e pra vocês.')+'</div>';
+  h+='<div class="tipos mb">'+tipoCusto('c1','Custo da peça','Camiseta, frete da compra, DTF e embalagem. Só vira custo quando a peça é vendida.')+tipoCusto('c2','Taxa da plataforma','Comissão da '+cp.n+' em cada venda. Muda conforme o preço.')+tipoCusto('c3','Custos fixos','DAS, internet, apps… Pagos uma vez por mês, vendendo ou não. Não entram no custo da peça.')+tipoCusto('c4','Lucro','O que sobra pra empresa crescer e pra vocês.')+'</div>';
   h+='<div class="card"><h3>① Custo de cada peça <span class="small">(padrão)</span></h3><div class="sub mb">Quanto custa deixar UMA camiseta pronta pra vender. Vale pra novos produtos e pra calculadora; cada produto pode ter o seu na aba Estoque.</div>';
   h+='<div class="grid g2">'+ic("camiseta","Camiseta lisa (R$)")+ic("frete","Frete da compra por peça (R$)")+ic("estampa","Estampa / DTF (R$)")+ic("embalagem","Embalagem + tag (R$)")+'</div>'+ic("outros","Outros por peça (R$) — energia, perdas…");
   h+='<div class="row"><span>Custo da peça</span><b class="disp" style="font-size:20px" id="cvTot">'+R(custoVariavel())+'</b></div><div class="small mt">Frete por peça = frete do pedido ÷ número de peças. Ex.: R$ 22,69 ÷ 13 = R$ 1,75.</div></div>';
@@ -1875,9 +1873,8 @@ function recalcCustos(){
     s+='<div class="ln"><span><i class="dot c1"></i>Custo da peça</span><span>−'+R(k.custo)+'</span></div>';
     compLinhas(p).forEach(function(cc){ var v=num(cc[1]); if(v) s+='<div class="ln" style="padding-left:16px;font-size:12px"><span>'+esc(cc[0])+'</span><span>'+R(v)+'</span></div>'; });
     s+='<div class="ln"><span><i class="dot c2"></i>Taxa '+nm+'</span><span>−'+R(k.taxa)+'</span></div>';
-    s+='<div class="ln"><span><i class="dot c3"></i>Custos fixos (rateio)</span><span>−'+R(k.fixo)+'</span></div>';
     s+='<div class="ln"><span><i class="dot c4"></i><b style="color:var(--txt)">Lucro por peça</b></span><span><b class="'+(k.lucro>=0?"pos":"neg")+'">'+R(k.lucro)+'</b></span></div>';
-    var pi=arredonda90(precoIdeal(k.canal, k.custo+k.fixo, alvo));
+    var pi=arredonda90(precoIdeal(k.canal, k.custo, alvo));
     if(pi && pi>k.preco+0.01) s+='<div class="small mt">💡 Pra ter '+alvo+'% de margem, o preço seria <b style="color:var(--txt)">'+R(pi)+'</b>.</div>';
     if(k.canal==="shopee" && ((k.preco>=80&&k.preco<87.7)||(k.preco>=100&&k.preco<104.6)||(k.preco>=200&&k.preco<230.2))) s+='<div class="small" style="color:var(--amber);margin-top:4px">⚠️ Esse preço fica logo depois de uma virada de faixa da Shopee: vocês recebem menos do que cobrando um pouco abaixo. Testem na calculadora.</div>';
     s+='<button class="btn sm ghost mt" data-editprod="'+p.id+'">Editar custos e preço</button></div>';
@@ -1927,8 +1924,8 @@ function telaCompra(){
   var h='<div class="card hero"><div class="tag">Simulação</div><h1>Simular compra</h1><div class="sub">Coloquem as camisetas que pensam em comprar e vejam quanto custa e quanto dá de lucro. Nada aqui mexe no caixa nem no estoque.</div></div>';
   var extra=num(cc.estampa)+num(cc.embalagem)+num(cc.outros);
   h+='<div class="card" style="padding:0 16px">';
-  h+=dt('cmp-extras','⚙️ Custos extras por peça: <b id="extrasLbl">'+R(extra+fixoPorPeca())+'</b>',
-     '<div class="small mb">Além da camiseta, cada peça leva esses custos (os mesmos da aba Custos).</div><div class="grid g3">'+ic("estampa","DTF (R$)")+ic("embalagem","Embalagem (R$)")+ic("outros","Outros (R$)")+'</div><div class="small">+ custos fixos do mês (DAS etc.): <b style="color:var(--txt)">'+R(fixoPorPeca())+' por peça</b> ('+R(fixosTotal())+' ÷ '+pecasRef()+' peças). <a href="#custos">Editar em Custos</a></div>');
+  h+=dt('cmp-extras','⚙️ Custos extras por peça: <b id="extrasLbl">'+R(extra)+'</b>',
+     '<div class="small mb">Além da camiseta, cada peça leva esses custos (os mesmos da aba Custos).</div><div class="grid g3">'+ic("estampa","DTF (R$)")+ic("embalagem","Embalagem (R$)")+ic("outros","Outros (R$)")+'</div><div class="small">O DAS e os outros custos fixos (<b style="color:var(--txt)">'+R(fixosTotal())+' por mês</b>) não entram no custo da peça: eles saem do lucro do mês, na tabela “Lucro do mês”. <a href="#custos">Editar em Custos</a></div>');
   h+='</div>';
   h+='<div id="cmpResumo"></div>';
   cs.forEach(function(c){
@@ -1963,7 +1960,7 @@ function telaCompra(){
 }
 function recalcCompra(){
   var cs=cenarios(), box=document.getElementById("cmpResumo"); if(!box) return;
-  var el0=document.getElementById("extrasLbl"); if(el0) el0.textContent=R(num(S.calc.estampa)+num(S.calc.embalagem)+num(S.calc.outros)+fixoPorPeca());
+  var el0=document.getElementById("extrasLbl"); if(el0) el0.textContent=R(num(S.calc.estampa)+num(S.calc.embalagem)+num(S.calc.outros));
   var rs=cs.map(function(c){ return {c:c, k:contaCenario(c)}; }).filter(function(x){ return x.k.pecas>0; });
   var melhor=rs.slice().sort(function(a,b){ return b.k.lucroTotal/Math.max(1,b.k.total)-a.k.lucroTotal/Math.max(1,a.k.total); })[0];
   var h='';
@@ -1996,7 +1993,6 @@ function recalcCompra(){
       e+='<div style="height:10px"></div><div class="small" style="color:var(--txt);font-weight:700">Custo de cada peça (média)</div>';
       e+='<div class="ln"><span>Camiseta + frete</span><span>'+R(k.medio)+'</span></div>';
       e+='<div class="ln"><span>+ DTF, embalagem e outros</span><span>'+R(k.extras)+'</span></div>';
-      e+='<div class="ln"><span>+ custos fixos (DAS etc.)</span><span>'+R(k.fixPeca)+'</span></div>';
       e+='<div class="ln"><span><b style="color:var(--txt)">= Custo por peça</b></span><span><b>'+R(k.custoCompleto)+'</b></span></div>';
       e+='<div style="height:10px"></div><div class="small" style="color:var(--txt);font-weight:700">Venda de cada peça (média)</div>';
       e+='<div class="ln"><span>Preço de venda</span><span>'+R(k.vendaMedia)+'</span></div>';
@@ -2006,7 +2002,7 @@ function recalcCompra(){
       elc.innerHTML='<div class="canal">'+e+'</div>';
     }
     if(elm){
-      var limA=limiteAnual(), limMes=limA/12, maxMes=k.vendaMedia>0?Math.floor(limMes/k.vendaMedia):0, lsf=k.lucroPeca+k.fixPeca, fixMes=fixosTotal(), metaM=Math.round(pecasRef());
+      var limA=limiteAnual(), limMes=limA/12, maxMes=k.vendaMedia>0?Math.floor(limMes/k.vendaMedia):0, lsf=k.lucroPeca, fixMes=fixosTotal(), metaM=Math.round(pecasRef());
       var linhas=[]; [20,metaM,maxMes].forEach(function(q){ if(q>0 && linhas.indexOf(q)<0) linhas.push(q); }); linhas.sort(function(a,b){ return a-b; });
       var m='<table class="tbl"><tr><th>Vendendo por mês</th><th>Lucro do mês</th></tr>';
       linhas.forEach(function(q){ var lm=q*lsf-fixMes; m+='<tr><td>'+q+' peças'+(q===maxMes?' <span class="small">(máximo do MEI)</span>':q===metaM?' <span class="small">(meta)</span>':'')+'</td><td class="'+(lm>=0?"pos":"neg")+'"><b>'+R(lm)+'</b></td></tr>'; });
