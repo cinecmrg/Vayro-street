@@ -317,6 +317,14 @@ nav.tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%
   .toast{bottom:28px}
   .pg-t{font-size:42px}
 }
+.btiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 16px;color:var(--txt);cursor:pointer;font:inherit;transition:border-color .15s,transform .15s;min-height:132px}
+.btile:hover{border-color:#5a5a5a;transform:translateY(-1px)}
+.btile-ic{font-size:24px;width:48px;height:48px;border-radius:12px;background:var(--card2);display:grid;place-items:center;margin-bottom:8px}
+.btile b{font:400 22px Anton,Impact,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.btile small{color:var(--mut);font-size:12.5px}
+.g4{grid-template-columns:1fr 1fr} .mb2{margin-bottom:14px}
+@media(min-width:1000px){ .btiles{grid-template-columns:repeat(4,1fr)} .btile{min-height:170px;padding:22px} .btile b{font-size:26px} .g4{grid-template-columns:repeat(4,1fr)} }
 </style>
 </head>
 <body>
@@ -598,9 +606,9 @@ function faturadoAno(){ var ano=String(new Date().getFullYear()); return S.lanca
 /* ---------- navegação ---------- */
 var ABAS=[["inicio",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',"Painel"],["dinheiro",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="1"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v6M18 9v6"/></svg>',"Financeiro"],["produtos",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.8-2 3-4 3s-3.5-1.2-4-3z"/></svg>',"Estoque"],["custos",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M8 6h8M8 11h2M12 11h0M14 11h2M8 15h2M14 15h2M8 18.5h2M14 18.5h2"/></svg>',"Custos"],["mais",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',"Mais"]];
 var SUBABAS=["etapas","plano","compra"];
-var FINABAS=["lancamentos","rel-resultado","rel-categorias","rel-vendas","rel-contas","rel-receitas","rel-ano","cad-contas","cad-fornecedores","cad-categorias"];
+var FINABAS=["fin-relatorios","fin-cadastros","dashboard","lancamentos","rel-resultado","rel-categorias","rel-vendas","rel-contas","rel-receitas","rel-ano","cad-contas","cad-fornecedores","cad-categorias"];
 function abaValida(h){ return ABAS.some(function(a){return a[0]===h;}) || SUBABAS.indexOf(h)>-1 || FINABAS.indexOf(h)>-1; }
-function alias(h){ return h==="precos"?"custos":(h==="financeiro"||h==="cadastros")?"dinheiro":h==="relatorio"?"rel-resultado":h; }
+function alias(h){ return h==="precos"?"custos":h==="financeiro"?"dinheiro":h==="cadastros"?"fin-cadastros":h==="relatorio"?"rel-resultado":h; }
 var aba="inicio";
 try{ var sa=sessionStorage.getItem("meirafa_aba"); sa=alias(sa); if(sa && abaValida(sa)) aba=sa; }catch(e){}
 (function(){ var hh=alias(location.hash.slice(1)); if(abaValida(hh)) aba=hh; })();
@@ -635,8 +643,10 @@ function normTxt(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,""
 function sinal(l){ return (l.tipo==="e"?1:-1)*num(l.valor); }
 function saldoConta(id){ return S.lancamentos.filter(function(l){ return l.conta===id; }).reduce(function(a,l){ return a+sinal(l); },0); }
 function fv(k,p){ return filt[k]||p; }
+var VOLTA={"rel-":["fin-relatorios","Relatórios"],"cad-":["fin-cadastros","Cadastros"]};
 function pgTopo(titulo, sub, acao){
-  return '<div class="pg-h"><button class="voltar" data-ir="dinheiro">← Financeiro</button><div class="pg-row"><div><h1 class="pg-t">'+titulo+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'+(acao?'<div class="acoes">'+acao+'</div>':'')+'</div></div>';
+  var vt=VOLTA[aba.slice(0,4)]||["dinheiro","Financeiro"];
+  return '<div class="pg-h"><button class="voltar" data-ir="'+vt[0]+'">← '+vt[1]+'</button><div class="pg-row"><div><h1 class="pg-t">'+titulo+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'+(acao?'<div class="acoes">'+acao+'</div>':'')+'</div></div>';
 }
 function barraBusca(chave, ph, filtros){ return '<div class="toolbar"><input type="search" data-busca="'+chave+'" value="'+esc(busca[chave]||"")+'" placeholder="🔍 '+ph+'">'+(filtros||'')+'</div>'; }
 function selFiltro(chave, opcoes, rotulo){
@@ -659,13 +669,33 @@ var REL=[["rel-resultado","📊","Resultado do mês","Vendas, custos e lucro"],[
 var TIPOS_CONTA=[["banco","Conta bancária","🏦"],["digital","Carteira digital (Pix, Mercado Pago…)","📱"],["dinheiro","Dinheiro vivo","💵"]];
 function tipoConta(c){ return TIPOS_CONTA.find(function(t){ return t[0]===(c.tipo||"banco"); })||TIPOS_CONTA[0]; }
 
+var CADS=[["cad-contas","🏦","Contas"],["cad-fornecedores","🧺","Fornecedores"],["cad-categorias","🏷️","Categorias"]];
+function bigTile(id,ic,n,d){ return '<button class="btile" data-ir="'+id+'"><span class="btile-ic">'+ic+'</span><b>'+n+'</b><small>'+d+'</small></button>'; }
 function telaFinanceiro(){
   contasLista();
-  var nCat=gruposDe("e").concat(gruposDe("s")).reduce(function(a,g){ return a+g.cats.length; },0);
-  var h='<div class="pg-h"><h1 class="pg-t">Financeiro</h1><div class="sub">Tudo que entra e sai da Vayro. Escolha onde quer ir.</div></div>';
-  h+='<div class="sec-t">Movimentação</div><div class="tiles">'+tile("lancamentos","💸","Lançamentos",plural(S.lancamentos.length,"lançamento","lançamentos")+" · pesquisar, filtrar e lançar")+'</div>';
-  h+='<div class="sec-t">Relatórios</div><div class="tiles">'+REL.map(function(r){ return tile(r[0],r[1],r[2],r[3]); }).join('')+'</div>';
-  h+='<div class="sec-t">Cadastros</div><div class="tiles">'+tile("cad-contas","🏦","Contas",plural(S.contas.length,"conta cadastrada","contas cadastradas"))+tile("cad-fornecedores","🧺","Fornecedores",plural(S.fornecedores.length,"fornecedor cadastrado","fornecedores cadastrados"))+tile("cad-categorias","🏷️","Categorias",nCat+" categorias")+'</div>';
+  var h='<div class="pg-h"><h1 class="pg-t">Financeiro</h1><div class="sub">Tudo que entra e sai da Vayro.</div></div>';
+  h+='<div class="btiles">'+bigTile("lancamentos","💸","Lançamentos",plural(S.lancamentos.length,"lançamento","lançamentos"))+bigTile("fin-relatorios","📑","Relatórios",REL.length+" relatórios")+bigTile("fin-cadastros","🗃️","Cadastros","Contas, fornecedores e categorias")+bigTile("dashboard","📊","Dashboard","Visão geral do mês")+'</div>';
+  return h;
+}
+function telaFinRelatorios(){ return pgTopo("Relatórios","Escolha o relatório.")+'<div class="tiles">'+REL.map(function(r){ return tile(r[0],r[1],r[2],r[3]); }).join('')+'</div>'; }
+function telaFinCadastros(){
+  contasLista(); var nCat=gruposDe("e").concat(gruposDe("s")).reduce(function(a,g){ return a+g.cats.length; },0);
+  var d={"cad-contas":plural(S.contas.length,"conta cadastrada","contas cadastradas"),"cad-fornecedores":plural(S.fornecedores.length,"fornecedor cadastrado","fornecedores cadastrados"),"cad-categorias":nCat+" categorias"};
+  return pgTopo("Cadastros","Pesquise, edite ou crie novos.")+'<div class="tiles">'+CADS.map(function(c){ return tile(c[0],c[1],c[2],d[c[0]]); }).join('')+'</div>';
+}
+function telaDashboard(){
+  contasLista();
+  var am=mesSel, r=resumoMes(am), ant=resumoMes(mesAnterior(am)), cx=saldoCaixa(), lm=doMes(am);
+  var h=pgTopo("Dashboard", mesExtenso(am)+' · '+plural(r.n,"lançamento","lançamentos"), selMes());
+  h+='<div class="grid g4">'+kpi('Entrou no mês',R(r.entradas),'pos')+kpi('Saiu no mês',R(r.saidas),'neg')+kpi('Saldo do mês',R(r.saldo),r.saldo>=0?'pos':'neg')+kpi('Caixa hoje',R(cx),cx>=0?'pos':'neg')+'</div>';
+  h+='<div class="grid g4 mt mb2">'+kpi('Faturamento',R(r.vendas),'',(varTag(r.vendas,ant.vendas)||''))+kpi('Lucro líquido',R(r.lucro),r.lucro>=0?'pos':'neg',(varTag(r.lucro,ant.lucro)||''))+kpi('Margem',r.vendas?r.margem.toFixed(0)+'%':'—')+kpi('Peças vendidas',r.pecas||'—')+'</div>';
+  var cs='<div class="card"><div class="row mb"><h3 style="margin:0">💳 Saldo por conta</h3><button class="btn sm ghost" data-ir="rel-contas">Detalhes</button></div>';
+  S.contas.forEach(function(c){ var sd=saldoConta(c.id); cs+='<div class="row sub-cat" style="font-size:14px;padding:6px 0 6px 12px"><span>'+tipoConta(c)[2]+' '+esc(c.nome||"Sem nome")+'</span><b class="'+(sd>=0?"pos":"neg")+'">'+R(sd)+'</b></div>'; });
+  var sem=S.lancamentos.filter(function(l){ return !nomeDe("contas",l.conta); }).reduce(function(a,l){ return a+sinal(l); },0);
+  if(Math.abs(sem)>0.004) cs+='<div class="row sub-cat" style="font-size:14px;padding:6px 0 6px 12px"><span>Sem conta</span><b class="'+(sem>=0?"pos":"neg")+'">'+R(sem)+'</b></div>';
+  cs+='</div>';
+  h+='<div class="cols2"><div>'+cardGrafico(am)+'</div><div>'+cs+cardLimite()+'</div></div>';
+  if(lm.length) h+='<div class="cols2"><div>'+blocoCats("e",lm)+'</div><div>'+blocoCats("s",lm)+'</div></div>';
   return h;
 }
 
@@ -893,7 +923,7 @@ function telaRelAno(){
   h+='<div class="dica mt" style="margin-bottom:0"><b>Declaração anual (DASN-SIMEI):</b> o total de vendas de '+ano+' é o número que vocês informam na declaração, entregue até <b>31 de maio de '+(+ano+1)+'</b> no Portal do Empreendedor.</div></div>';
   return h;
 }
-var TELAS_FIN={dinheiro:telaFinanceiro,lancamentos:telaLancamentos,"rel-resultado":telaRelResultado,"rel-categorias":telaRelCategorias,"rel-vendas":telaRelVendas,"rel-contas":telaRelContas,"rel-receitas":telaRelReceitas,"rel-ano":telaRelAno,"cad-contas":telaCadContas,"cad-fornecedores":telaCadFornecedores,"cad-categorias":telaCadCategorias};
+var TELAS_FIN={dinheiro:telaFinanceiro,"fin-relatorios":telaFinRelatorios,"fin-cadastros":telaFinCadastros,dashboard:telaDashboard,lancamentos:telaLancamentos,"rel-resultado":telaRelResultado,"rel-categorias":telaRelCategorias,"rel-vendas":telaRelVendas,"rel-contas":telaRelContas,"rel-receitas":telaRelReceitas,"rel-ano":telaRelAno,"cad-contas":telaCadContas,"cad-fornecedores":telaCadFornecedores,"cad-categorias":telaCadCategorias};
 
 function telaPrecos(soCalc){
   var c=S.calc;
