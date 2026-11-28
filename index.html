@@ -194,6 +194,15 @@ i.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6
 .mt{margin-top:10px}.mb{margin-bottom:10px}
 .small{font-size:12.5px;color:var(--mut)}
 
+.sec{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}
+.sec summary{cursor:pointer;list-style:none;padding:13px 0;font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::after{content:"+";color:var(--mut);font-weight:700}
+.sec[open] summary::after{content:"−"}
+.sec summary b{color:var(--mut);font-weight:600}
+.sec-b{padding-bottom:14px}
+.card>details.sec:first-child{border-top:0}
+details.sec.card-like{}
 /* ===== estilo street ===== */
 :root{--bg:#0a0a0a;--card:#131313;--card2:#1c1c1c;--line:#2a2a2a;--txt:#f4f4f0;--mut:#9a9a94;--lime:#f4f4f0;--green:#7fe08a;--red:#ff5a4e;--blue:#8fb8ff;--amber:#ffc24a;--r:6px}
 html,body{background:var(--bg)} body{min-height:100vh}
@@ -944,145 +953,6 @@ function nomeMix(){ var m=S.plano.mix, ativos=CANAIS.filter(function(cn){return 
 function taxaMediaEm(preco){ var P=S.plano, mixT=num(P.mix.shopee)+num(P.mix.shein)+num(P.mix.direta)||1; return CANAIS.reduce(function(a,cn){ return a + taxa(cn.id,preco)*num(P.mix[cn.id])/mixT; },0); }
 function itemConta(i,k){ var q=Math.max(0,Math.round(num(i.qtd))), venda=num(i.venda)>0?num(i.venda):num(S.plano.preco), tx=taxaMediaEm(venda), custo=num(i.preco)*k.fatorDesc+k.fretePeca+k.extras+(k.fixPeca||0); return {q:q, venda:venda, propria:num(i.venda)>0, taxa:tx, custo:custo, lucro:venda-tx-custo, liq:venda-tx}; }
 function grade(q){ var pct=[["P",.15],["M",.35],["G",.35],["GG",.15]], r=pct.map(function(x){return [x[0],Math.floor(q*x[1])];}), soma=r.reduce(function(a,x){return a+x[1];},0), ord=[1,2,0,3], i=0; while(soma<q){ r[ord[i%4]][1]++; soma++; i++; } return r; }
-function telaCompra(){
-  var cs=cenarios();
-  var h='<div class="card hero"><div class="tag">Simulação 🛒</div><h1>Compra inicial</h1><div class="sub">Monte um <b style="color:var(--txt)">cenário</b> pra cada opção (fornecedor ou quantidade diferente) e compare. Em cada cenário, coloquem uma linha por cor ou modelo. O frete é dividido sozinho entre as peças.</div></div>';
-  var cc=S.calc;
-  function ic(k,l,ph){ return '<label class="f"><span>'+l+'</span><input inputmode="decimal" data-calc="'+k+'" value="'+esc(cc[k])+'" placeholder="'+(ph||"0")+'"></label>'; }
-  h+='<div class="card"><h3>🧾 Outros custos por peça</h3><div class="sub mb">Além da camiseta, cada peça tem esses custos. São os mesmos da aba Custos: mudou aqui, muda lá também.</div>';
-  h+='<div class="grid g3">'+ic("estampa","Estampa / DTF (R$)")+ic("embalagem","Embalagem + tag (R$)")+ic("outros","Outros (R$)")+'</div>';
-  h+='<div class="small mb">“Outros” = energia da prensa, perdas, linha, etc.</div>';
-  h+='<div class="grid g2">'+'<div class="stat"><div class="l">Custos fixos do mês</div><div class="v">'+R(fixosTotal())+'</div><div class="small"><a href="#custos">editar em Custos</a></div></div>'+ic("pecasMes","Peças vendidas por mês")+'</div>';
-  h+='<div class="small">Custos fixos = <b style="color:var(--txt)">DAS ('+R(num(S.dasValor))+')</b> + internet + Canva + anúncios… Eles são divididos pelas peças vendidas no mês: <b style="color:var(--txt)" id="fixoPecaLbl">'+R(num(cc.fixosMes)/pecasRef())+' por peça</b>.</div>'+(num(cc.pecasMes)>0?'':'<div class="dica warn mt" style="margin-bottom:0"><b>Preencham “Peças vendidas por mês”.</b> Enquanto estiver vazio, uso '+pecasRef()+' peças (a meta da aba Plano) pra dividir os custos fixos.</div>')+'</div>';
-  h+='<div id="cmpResumo"></div>';
-  cs.forEach(function(c){
-    h+='<div class="card cen" data-cen="'+c.id+'"><input class="nome" data-cf="'+c.id+'" data-k="nome" value="'+esc(c.nome)+'" placeholder="Nome do cenário (ex.: Fornecedor B · 80 peças)">';
-    (c.itens||[]).forEach(function(i){
-      h+='<div class="item"><div class="r1"><input data-ci="'+c.id+'|'+i.id+'" data-k="desc" value="'+esc(i.desc)+'" placeholder="Cor / modelo (ex.: Branca dry fit)"><button class="btn danger" data-delitem="'+c.id+'|'+i.id+'" aria-label="Remover">✕</button></div>';
-      h+='<div class="r2"><label>Qtd<input inputmode="numeric" data-ci="'+c.id+'|'+i.id+'" data-k="qtd" value="'+esc(i.qtd)+'"></label><label>Custo un. (R$)<input inputmode="decimal" data-ci="'+c.id+'|'+i.id+'" data-k="preco" value="'+esc(i.preco)+'"></label><label>Venda (R$)<input inputmode="decimal" data-ci="'+c.id+'|'+i.id+'" data-k="venda" value="'+esc(i.venda||"")+'" placeholder="'+esc(String(num(S.plano.preco)).replace(".",","))+'"></label></div>';
-      h+='<div class="ci" id="ci_'+i.id+'"></div></div>';
-    });
-    h+='<button class="btn sm ghost mb" data-additem="'+c.id+'">+ Cor / modelo</button>';
-    h+='<div class="grid g2"><label class="f"><span>Frete do pedido (R$)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="frete" value="'+esc(c.frete)+'"></label><label class="f"><span>Frete grátis acima de (R$)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="freteGratis" value="'+esc(c.freteGratis||"")+'" placeholder="se tiver"></label></div>';
-    h+='<div class="grid g2"><label class="f"><span>Desconto da compra (%)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="descPct" value="'+esc(c.descPct||"")+'" placeholder="ex.: 10"></label><label class="f"><span>Desconto extra (R$)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="descExtra" value="'+esc(c.descExtra||"")+'" placeholder="cupom, Pix…"></label></div>';
-    h+='<div id="cr_'+c.id+'"></div>';
-    h+='<div class="canal mt"><div class="row" style="margin-bottom:8px"><b>🎁 Combos</b><button class="btn sm ghost" data-addcombo="'+c.id+'">+ Combo</button></div>';
-    if(!(c.combos||[]).length) h+='<div class="small">Ex.: “Kit 3 oversized por R$ 219,90”. Toque em + Combo pra simular.</div>';
-    (c.combos||[]).forEach(function(cb){
-      h+='<div class="item"><div class="r1"><input data-cb="'+c.id+'|'+cb.id+'" data-k="nome" value="'+esc(cb.nome)+'" placeholder="Nome do combo"><button class="btn danger" data-delcombo="'+c.id+'|'+cb.id+'" aria-label="Remover">✕</button></div>';
-      h+='<label class="f" style="margin:8px 0 0"><span>Modelo</span><select data-cb="'+c.id+'|'+cb.id+'" data-k="modelo"><option value="">Qualquer (média do pedido)</option>'+(c.itens||[]).map(function(i){return '<option value="'+i.id+'"'+(cb.modelo===i.id?' selected':'')+'>'+esc(i.desc||"Sem nome")+'</option>';}).join("")+'</select></label>';
-      h+='<div class="r2" style="grid-template-columns:1fr 1fr"><label>Qtd de camisetas<input inputmode="numeric" data-cb="'+c.id+'|'+cb.id+'" data-k="qtd" value="'+esc(cb.qtd)+'"></label><label>Preço do combo (R$)<input inputmode="decimal" data-cb="'+c.id+'|'+cb.id+'" data-k="preco" value="'+esc(cb.preco||"")+'"></label></div>';
-      h+='<div class="ci" id="cbr_'+cb.id+'"></div></div>';
-    });
-    h+='</div>';
-    h+='<div class="grid g2 mt"><button class="btn sm ghost" data-dupcen="'+c.id+'">📄 Duplicar</button><button class="btn sm danger" data-delcen="'+c.id+'">Apagar cenário</button></div></div>';
-  });
-  h+='<button class="btn full mb" data-addcen>+ Novo cenário</button>';
-  h+='<div class="dica"><b>Dica:</b> pra ver se vale comprar mais, use <b>📄 Duplicar</b> e mude só a quantidade e o preço da faixa de desconto. A comparação lá em cima mostra na hora qual compensa.</div>';
-  h+='<div class="dica warn"><b>Camiseta branca:</b> sai mais barata e o DTF fica lindo nela, mas pra academia marca suor e suja mais fácil. Muitas marcas começam com uma mistura (ex.: 60% preta e 40% branca) pra testar o que vende mais.</div>';
-  h+='<div class="small mb">O lucro previsto usa o preço médio de venda e os canais da aba <b>Plano</b>, e o custo de estampa, embalagem e outros da aba <b>Preços</b>. É só uma simulação: nada aqui entra no Dinheiro nem no estoque.</div>';
-  return h;
-}
-function recalcCompra(){
-  var cs=cenarios(), box=document.getElementById("cmpResumo"); if(!box) return;
-  var rs=cs.map(function(c){ return {c:c, k:contaCenario(c)}; }).filter(function(x){return x.k.pecas>0;});
-  var melhor = rs.slice().sort(function(a,b){return a.k.medio-b.k.medio;})[0];
-  var h='';
-  if(rs.length){
-    h+='<div class="card"><h3>⚖️ Comparação</h3><table class="tbl"><tr><th>Cenário</th><th>Pedido</th><th>Por peça</th><th>Lucro*</th></tr>';
-    rs.slice().sort(function(a,b){return a.k.medio-b.k.medio;}).forEach(function(x){
-      h+='<tr><td>'+(x===melhor?'🏆 ':'')+esc(x.c.nome||"Sem nome")+'<br><span class="small">'+x.k.pecas+' peças</span></td><td>'+R(x.k.total)+'</td><td class="'+(x===melhor?"pos":"")+'"><b>'+R(x.k.medio)+'</b></td><td class="'+(x.k.lucroTotal>=0?"pos":"neg")+'">'+R(x.k.lucroTotal)+'</td></tr>';
-    });
-    h+='</table>';
-    if(rs.length>1){
-      var caro=rs.slice().sort(function(a,b){return b.k.medio-a.k.medio;})[0];
-      var eco=(caro.k.medio-melhor.k.medio);
-      h+='<div class="small mt">O cenário 🏆 sai <b class="pos">'+R(eco)+' mais barato por peça</b> que o mais caro. Em '+melhor.k.pecas+' peças, isso dá '+R(eco*melhor.k.pecas)+' de economia, mas o pedido total fica em '+R(melhor.k.total)+'. Vejam se cabe no caixa e se vocês vendem essa quantidade em uns 2 meses.</div>';
-    }
-    h+='<div class="small mt">* Lucro se vender todas as camisetas do cenário. “Por peça” = camiseta com desconto + frete dividido. Ainda não inclui estampa e embalagem (essa conta aparece em cada cenário).</div></div>';
-  }
-  box.innerHTML=h;
-  cs.forEach(function(c){
-    var k=contaCenario(c), el=document.getElementById("cr_"+c.id);
-    var card=document.querySelector('[data-cen="'+c.id+'"]'); if(card) card.classList.toggle("best", !!(melhor && melhor.c===c && rs.length>1));
-    (c.itens||[]).forEach(function(i){ var ci=document.getElementById("ci_"+i.id); if(ci){ var q=Math.round(num(i.qtd)); var ic=itemConta(i,k); ci.innerHTML = q>0 ? (k.desc>0?'Com desconto e frete: ':'Com frete: ')+'<b>'+R(num(i.preco)*k.fatorDesc+k.fretePeca)+'</b> por peça · '+R(q*num(i.preco)*k.fatorDesc)+' no total<br>Venda '+R(ic.venda)+(ic.propria?'':' (preço médio do Plano)')+' − taxa '+(nomeMix()||'')+' '+R(ic.taxa)+' − custo '+R(ic.custo)+' = lucro <b class="'+(ic.lucro>=0?"pos":"neg")+'">'+R(ic.lucro)+'</b> por peça ('+(ic.venda>0?Math.round(ic.lucro/ic.venda*100):0)+'%) · '+R(ic.lucro*q)+' se vender todas<br><span style="font-size:11.5px">Por canal: '+CANAIS.map(function(cn){ var tx=taxa(cn.id,ic.venda); return cn.n.replace("Venda direta","Direta")+' taxa '+R(tx)+' → lucro <b class="'+((ic.venda-tx-ic.custo)>=0?"pos":"neg")+'">'+R(ic.venda-tx-ic.custo)+'</b>'; }).join(" · ")+'</span><br><span style="font-size:11.5px">💡 Preço sugerido pra '+num(S.calc.margem)+'% de margem: '+CANAIS.filter(function(cn){ return num(S.plano.mix[cn.id])>0; }).map(function(cn){ var pi=arredonda90(precoIdeal(cn.id, ic.custo, num(S.calc.margem))); return cn.n.replace("Venda direta","Direta")+' <b>'+(pi?R(pi):'—')+'</b>'; }).join(" · ")+'</span>' : 'Coloque a quantidade'; } });
-    if(!el) return;
-    if(!k.pecas){ el.innerHTML='<div class="small">Coloque quantidade e preço pra ver as contas.</div>'; return; }
-    var e='<div class="canal"><div class="ln"><span>Camisetas ('+k.pecas+' peças)</span><span>'+R(k.sub)+'</span></div>';
-    if(k.descA>0) e+='<div class="ln"><span>(−) Desconto da compra ('+String(k.descPct).replace(".",",")+'%)</span><span class="pos">−'+R(k.descA)+'</span></div>';
-    if(k.descB>0) e+='<div class="ln"><span>(−) Desconto extra</span><span class="pos">−'+R(k.descB)+'</span></div>';
-    e+='<div class="ln"><span>Frete'+(k.freteGratis?' <span class="badge">grátis!</span>':'')+'</span><span>'+R(k.frete)+'</span></div>';
-    e+='<div class="ln"><span><b style="color:var(--txt)">Total do pedido</b></span><span><b>'+R(k.total)+'</b></span></div>';
-    e+='<div class="ln"><span>Camiseta + frete, por peça</span><span><b class="pos">'+R(k.medio)+'</b></span></div>';
-    e+='<div class="ln"><span>+ estampa / DTF</span><span>'+R(num(S.calc.estampa))+'</span></div>';
-    e+='<div class="ln"><span>+ embalagem + tag</span><span>'+R(num(S.calc.embalagem))+'</span></div>';
-    if(num(S.calc.outros)) e+='<div class="ln"><span>+ outros</span><span>'+R(num(S.calc.outros))+'</span></div>';
-    e+='<div class="ln"><span>+ custos fixos (DAS etc.) por peça</span><span>'+R(k.fixPeca)+'</span></div>';
-    e+='<div class="ln"><span><b style="color:var(--txt)">Custo completo por peça</b></span><span><b>'+R(k.custoCompleto)+'</b></span></div></div>';
-    e+='<div class="canal mt"><div class="ln"><span>Preço de venda médio</span><span>'+R(k.vendaMedia)+'</span></div>';
-    e+='<div class="ln"><span>(−) Taxa da plataforma'+(nomeMix()?' ('+nomeMix()+')':'')+'</span><span class="neg">−'+R(k.taxaMediaPeca)+'</span></div>';
-    e+='<div class="ln"><span>(−) Custo completo</span><span class="neg">−'+R(k.custoCompleto)+'</span></div>';
-    e+='<div class="ln"><span><b style="color:var(--txt)">= Lucro médio por peça</b></span><span><b class="'+(k.lucroPeca>=0?"pos":"neg")+'">'+R(k.lucroPeca)+'</b></span></div>';
-    e+='<div class="ln"><span>Taxas no pedido todo (se vender tudo)</span><span>'+R(k.taxaTot)+'</span></div></div>';
-    e+='<div class="grid g2 mt"><div class="stat"><div class="l">Lucro médio por peça*</div><div class="v '+(k.lucroPeca>=0?"pos":"neg")+'">'+R(k.lucroPeca)+'</div></div><div class="stat"><div class="l">Se vender tudo*</div><div class="v '+(k.lucroTotal>=0?"pos":"neg")+'">'+R(k.lucroTotal)+'</div></div></div>';
-    var limA=limiteAnual(), limMes=limA/12, maxMes=k.vendaMedia>0?Math.floor(limMes/k.vendaMedia):0, pctLim=limA>0?k.vendaTot/limA*100:0;
-    e+='<div class="canal mt"><div class="row" style="margin-bottom:6px"><b>📈 Se vender todas as '+k.pecas+' camisetas</b></div>';
-    e+='<div class="ln"><span>Faturamento (vendas)</span><span>'+R(k.vendaTot)+'</span></div>';
-    e+='<div class="ln"><span>(−) Taxas da plataforma</span><span class="neg">−'+R(k.taxaTot)+'</span></div>';
-    e+='<div class="ln"><span>(−) Custos (pedido + estampa, embalagem e fixos)</span><span class="neg">−'+R(k.vendaTot-k.taxaTot-k.lucroTotal)+'</span></div>';
-    e+='<div class="ln"><span><b style="color:var(--txt)">= Lucro total</b></span><span><b class="'+(k.lucroTotal>=0?"pos":"neg")+'">'+R(k.lucroTotal)+'</b></span></div>';
-    e+='<div class="ln"><span>Retorno sobre o que gastou no pedido</span><span>'+(k.total>0?Math.round(k.lucroTotal/k.total*100):0)+'%</span></div></div>';
-    e+='<div class="canal mt"><div class="row" style="margin-bottom:6px"><b>🧾 Limite do MEI</b></div>';
-    e+='<label class="f" style="margin-bottom:8px"><span>Limite considerado</span><select data-limmei><option value="81000"'+(limA===81000?' selected':'')+'>R$ 81 mil por ano (regra atual)</option><option value="110000"'+(limA===110000?' selected':'')+'>R$ 110 mil por ano (proposta pra 2027)</option></select></label>';
-    e+='<div class="ln"><span>Média por mês</span><span>'+R(limMes)+'</span></div>';
-    e+='<div class="ln"><span>Máximo de camisetas por mês*</span><span><b>'+maxMes.toLocaleString("pt-BR")+' peças</b></span></div>';
-    e+='<div class="ln"><span>Máximo num ano completo*</span><span><b>'+(maxMes*12).toLocaleString("pt-BR")+' peças</b></span></div>';
-    if(S.abertura){ var ma=+S.abertura.slice(5,7), mesesAb=12-ma+1; e+='<div class="ln"><span>No 1º ano (abrindo em '+nomeMes(S.abertura)+', '+mesesAb+' meses)</span><span>'+R(limMes*mesesAb)+' · '+(maxMes*mesesAb).toLocaleString("pt-BR")+' peças</span></div>'; }
-    e+='<div class="ln"><span>Esse pedido vendido todo usa</span><span>'+pctLim.toFixed(1).replace(".",",")+'% do limite anual</span></div>';
-    e+='<div class="small" style="margin-top:6px">* Vendendo a '+R(k.vendaMedia)+' em média. O limite conta o <b style="color:var(--txt)">faturamento</b> (tudo que vendeu), não o lucro. No ano em que o MEI abre, o limite é proporcional aos meses abertos'+(S.abertura?'':' — coloquem o mês de abertura em Início → Dados da empresa')+'.</div></div>';
-    var lsf = k.lucroPeca + k.fixPeca, fixMes = num(S.calc.fixosMes), metaM = pecasRef();
-    var linhas=[]; [20,40,metaM,maxMes].forEach(function(q){ q=Math.round(q); if(q>0 && linhas.indexOf(q)<0) linhas.push(q); }); linhas.sort(function(a,b){return a-b;});
-    e+='<div class="canal mt"><div class="row" style="margin-bottom:6px"><b>📅 Lucro por mês</b></div><table class="tbl"><tr><th>Vendendo</th><th>Faturamento</th><th>Lucro do mês</th></tr>';
-    linhas.forEach(function(q){ var lm=q*lsf-fixMes, tag=(q===maxMes?' 🔝':(q===Math.round(metaM)?' 🎯':'')); e+='<tr><td>'+q+' peças'+tag+'</td><td>'+R(q*k.vendaMedia)+'</td><td class="'+(lm>=0?"pos":"neg")+'"><b>'+R(lm)+'</b></td></tr>'; });
-    e+='</table><div class="small" style="margin-top:6px">🎯 meta de peças por mês · 🔝 máximo dentro do limite do MEI. Conta: peças × '+R(lsf)+' (o que sobra de cada camiseta depois da taxa e dos custos dela) − '+R(fixMes)+' de custos fixos do mês (DAS etc.). Usa o preço médio e o custo deste cenário.</div>';
-    var pe = lsf>0 ? Math.ceil(fixMes/lsf) : null;
-    if(pe) e+='<div class="small" style="margin-top:4px">⚖️ Pra pagar só os custos fixos do mês, precisam vender <b style="color:var(--txt)">'+pe+' peças</b>. Daí pra frente é lucro.</div>';
-    e+='</div>';
-    var fn=num(c.freteGratis);
-    if(k.desc>0) e+='<div class="dica mt" style="margin-bottom:0">💸 Os descontos economizaram <b>'+R(k.desc)+'</b> nesse pedido ('+R(k.desc/k.pecas)+' por peça).</div>';
-    if(fn>0 && !k.freteGratis) e+='<div class="dica warn mt" style="margin-bottom:0">Faltam <b>'+R(fn-k.liq)+'</b> em camisetas pra ganhar o frete grátis (economia de '+R(num(c.frete))+').</div>';
-    e+='<div class="small mt">* Usando o preço de venda de cada camiseta (ou o preço médio da aba Plano, '+R(k.precoVenda)+', onde ficou em branco), já tirando as taxas das plataformas, estampa, embalagem e os custos fixos (DAS etc.: '+R(num(S.calc.fixosMes))+'/mês ÷ '+pecasRef()+' peças = '+R(k.fixPeca)+' por peça, da aba Custos).';
-    if(k.pagaEm) e+=' O pedido se paga com as primeiras <b style="color:var(--txt)">'+k.pagaEm+' vendas</b>.';
-    if(k.meses) e+=' Na meta de '+num(S.plano.pecasMes)+' peças/mês, esse estoque dura '+(k.meses<1?'<b style="color:var(--txt)">menos de 1 mês</b>':'uns <b style="color:var(--txt)">'+k.meses.toFixed(1).replace(".",",")+' meses</b>')+'.';
-    e+='</div>';
-    e+='<div class="small mt" style="color:var(--txt);font-weight:600">Grade de tamanhos sugerida (por cor)</div>';
-    (c.itens||[]).forEach(function(i){ var q=Math.round(num(i.qtd)); if(q<=0) return;
-      e+='<div class="small mt">'+esc(i.desc||"Sem nome")+' · '+q+' peças</div><div class="grade">'+grade(q).map(function(g){return '<div>'+g[1]+'<small>'+g[0]+'</small></div>';}).join("")+'</div>'; });
-    el.innerHTML=e;
-    (c.combos||[]).forEach(function(cb){
-      var out=document.getElementById("cbr_"+cb.id); if(!out) return;
-      var q=Math.max(0,Math.round(num(cb.qtd))), pc=num(cb.preco);
-      var it=(c.itens||[]).find(function(i){return i.id===cb.modelo;});
-      var unitCusto, unitVenda, unitLucro;
-      if(it){ var icb=itemConta(it,k); unitCusto=icb.custo; unitVenda=icb.venda; unitLucro=icb.lucro; }
-      else { unitCusto=k.custoCompleto; unitVenda=k.vendaMedia; unitLucro=k.lucroPeca; }
-      if(!q){ out.innerHTML='Coloque a quantidade de camisetas.'; return; }
-      var normal=unitVenda*q, custo=unitCusto*q;
-      var r='Separadas sairiam <b>'+R(normal)+'</b> pro cliente.';
-      if(pc>0){
-        var tx=taxaMediaEm(pc), lucro=pc-tx-custo, sep=unitLucro*q, desc=normal-pc;
-        r+='<br>Desconto pro cliente: <b class="pos">'+R(desc)+'</b> ('+(normal>0?Math.round(desc/normal*100):0)+'%) · sai '+R(pc/q)+' cada';
-        r+='<br>Combo '+R(pc)+' − taxa '+(nomeMix()||'')+' '+R(tx)+' − custo '+R(custo)+' = lucro <b class="'+(lucro>=0?"pos":"neg")+'">'+R(lucro)+'</b> ('+Math.round(lucro/pc*100)+'%) · '+R(lucro/q)+' por camiseta';
-        var dif=lucro-sep;
-        r+='<br>Vendendo '+q+' separadas (em '+q+' pedidos) o lucro seria '+R(sep)+'. ';
-        r+= dif>=0 ? '<span class="pos">O combo rende <b>'+R(dif)+' a mais</b> ✅</span>' : 'O combo rende <b>'+R(-dif)+' a menos</b>, mas pode valer a pena se fizer o cliente levar mais peças. 😉';
-      }
-      var pmin=arredonda90(precoIdeal(CANAIS.filter(function(cn){return num(S.plano.mix[cn.id])>0;})[0] ? CANAIS.filter(function(cn){return num(S.plano.mix[cn.id])>0;})[0].id : "shopee", custo, num(S.calc.margem)));
-      if(pmin) r+='<br>💡 Pra ter '+num(S.calc.margem)+'% de margem no combo, cobre no mínimo <b>'+R(pmin)+'</b>.';
-      out.innerHTML=r;
-    });
-  });
-}
 
 /* ---------- gestão: categorias, custos, resultado e caixa ---------- */
 var CAT_APORTE = "Aporte da Rafa (dinheiro colocado)";
@@ -1375,6 +1245,122 @@ function CFG_HTML(){
    '</dl></div>';
   h+='<div class="dica warn"><b>Lembrete importante:</b> o MEI tem um dono só. Se forem duas pessoas tocando o negócio, só uma fica como dona do CNPJ — combinem bem como vai ser a divisão (por escrito é melhor!).</div>';
   return h;
+}
+
+var abertos = {};
+document.addEventListener("toggle", function(ev){ var t=ev.target; if(t && t.dataset && t.dataset.dt) abertos[t.dataset.dt]=t.open; }, true);
+function dt(id, titulo, corpo){ return '<details class="sec" data-dt="'+id+'"'+(abertos[id]?' open':'')+'><summary>'+titulo+'</summary><div class="sec-b">'+corpo+'</div></details>'; }
+function telaCompra(){
+  var cs=cenarios(), cc=S.calc;
+  function ic(k,l){ return '<label class="f"><span>'+l+'</span><input inputmode="decimal" data-calc="'+k+'" value="'+esc(cc[k]==null?"":cc[k])+'" placeholder="0,00"></label>'; }
+  var h='<div class="card hero"><div class="tag">Simulação</div><h1>Simular compra</h1><div class="sub">Coloquem as camisetas que pensam em comprar e vejam quanto custa e quanto dá de lucro. Nada aqui mexe no caixa nem no estoque.</div></div>';
+  var extra=num(cc.estampa)+num(cc.embalagem)+num(cc.outros);
+  h+='<div class="card" style="padding:0 16px">';
+  h+=dt('cmp-extras','⚙️ Custos extras por peça: <b id="extrasLbl">'+R(extra+fixoPorPeca())+'</b>',
+     '<div class="small mb">Além da camiseta, cada peça leva esses custos (os mesmos da aba Custos).</div><div class="grid g3">'+ic("estampa","DTF (R$)")+ic("embalagem","Embalagem (R$)")+ic("outros","Outros (R$)")+'</div><div class="small">+ custos fixos do mês (DAS etc.): <b style="color:var(--txt)">'+R(fixoPorPeca())+' por peça</b> ('+R(fixosTotal())+' ÷ '+pecasRef()+' peças). <a href="#custos">Editar em Custos</a></div>');
+  h+='</div>';
+  h+='<div id="cmpResumo"></div>';
+  cs.forEach(function(c){
+    h+='<div class="card cen" data-cen="'+c.id+'"><input class="nome" data-cf="'+c.id+'" data-k="nome" value="'+esc(c.nome)+'" placeholder="Nome (ex.: Fornecedor A · 50 peças)">';
+    (c.itens||[]).forEach(function(i){
+      h+='<div class="item"><div class="r1"><input data-ci="'+c.id+'|'+i.id+'" data-k="desc" value="'+esc(i.desc)+'" placeholder="Camiseta (ex.: Oversized preta)"><button class="btn danger" data-delitem="'+c.id+'|'+i.id+'" aria-label="Remover">✕</button></div>';
+      h+='<div class="r2"><label>Quantidade<input inputmode="numeric" data-ci="'+c.id+'|'+i.id+'" data-k="qtd" value="'+esc(i.qtd)+'"></label><label>Paga (R$)<input inputmode="decimal" data-ci="'+c.id+'|'+i.id+'" data-k="preco" value="'+esc(i.preco)+'"></label><label>Vende (R$)<input inputmode="decimal" data-ci="'+c.id+'|'+i.id+'" data-k="venda" value="'+esc(i.venda||"")+'" placeholder="'+esc(String(num(S.plano.preco)).replace(".",","))+'"></label></div>';
+      h+='<div class="ci" id="ci_'+i.id+'"></div></div>';
+    });
+    h+='<button class="btn sm ghost mb" data-additem="'+c.id+'">+ Camiseta</button>';
+    h+=dt(c.id+'-fd','🚚 Frete e descontos: <b id="fdl_'+c.id+'"></b>',
+      '<div class="grid g2"><label class="f"><span>Frete do pedido (R$)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="frete" value="'+esc(c.frete)+'"></label><label class="f"><span>Frete grátis acima de (R$)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="freteGratis" value="'+esc(c.freteGratis||"")+'" placeholder="se tiver"></label></div>'+
+      '<div class="grid g2"><label class="f"><span>Desconto (%)</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="descPct" value="'+esc(c.descPct||"")+'" placeholder="ex.: 10"></label><label class="f"><span>Desconto em R$</span><input inputmode="decimal" data-cf="'+c.id+'" data-k="descExtra" value="'+esc(c.descExtra||"")+'" placeholder="cupom, Pix…"></label></div>');
+    h+='<div id="cr_'+c.id+'"></div>';
+    h+=dt(c.id+'-conta','🧮 Ver a conta completa','<div id="cc_'+c.id+'"></div>');
+    h+=dt(c.id+'-mes','📅 Lucro por mês e limite do MEI','<div id="cm_'+c.id+'"></div>');
+    h+=dt(c.id+'-grade','📏 Grade de tamanhos sugerida','<div id="cg_'+c.id+'"></div>');
+    var cb='';
+    (c.combos||[]).forEach(function(b){
+      cb+='<div class="item"><div class="r1"><input data-cb="'+c.id+'|'+b.id+'" data-k="nome" value="'+esc(b.nome)+'" placeholder="Nome do combo"><button class="btn danger" data-delcombo="'+c.id+'|'+b.id+'" aria-label="Remover">✕</button></div>';
+      cb+='<label class="f" style="margin:8px 0 0"><span>Camiseta</span><select data-cb="'+c.id+'|'+b.id+'" data-k="modelo"><option value="">Média do pedido</option>'+(c.itens||[]).map(function(i){ return '<option value="'+i.id+'"'+(b.modelo===i.id?' selected':'')+'>'+esc(i.desc||"Sem nome")+'</option>'; }).join("")+'</select></label>';
+      cb+='<div class="r2" style="grid-template-columns:1fr 1fr"><label>Quantas camisetas<input inputmode="numeric" data-cb="'+c.id+'|'+b.id+'" data-k="qtd" value="'+esc(b.qtd)+'"></label><label>Preço do combo (R$)<input inputmode="decimal" data-cb="'+c.id+'|'+b.id+'" data-k="preco" value="'+esc(b.preco||"")+'"></label></div>';
+      cb+='<div class="ci" id="cbr_'+b.id+'"></div></div>';
+    });
+    cb+='<button class="btn sm ghost" data-addcombo="'+c.id+'">+ Combo</button>';
+    h+=dt(c.id+'-combo','🎁 Combos'+((c.combos||[]).length?' ('+c.combos.length+')':''), cb);
+    h+='<div class="grid g2 mt"><button class="btn sm ghost" data-dupcen="'+c.id+'">Duplicar</button><button class="btn sm danger" data-delcen="'+c.id+'">Apagar</button></div></div>';
+  });
+  h+='<button class="btn full mb" data-addcen>+ Novo cenário</button>';
+  h+='<div class="small mb">Dica: pra comparar quantidades ou fornecedores, use <b>Duplicar</b> e mude só o que for diferente.</div>';
+  return h;
+}
+function recalcCompra(){
+  var cs=cenarios(), box=document.getElementById("cmpResumo"); if(!box) return;
+  var el0=document.getElementById("extrasLbl"); if(el0) el0.textContent=R(num(S.calc.estampa)+num(S.calc.embalagem)+num(S.calc.outros)+fixoPorPeca());
+  var rs=cs.map(function(c){ return {c:c, k:contaCenario(c)}; }).filter(function(x){ return x.k.pecas>0; });
+  var melhor=rs.slice().sort(function(a,b){ return b.k.lucroTotal/Math.max(1,b.k.total)-a.k.lucroTotal/Math.max(1,a.k.total); })[0];
+  var h='';
+  if(rs.length>1){
+    h+='<div class="card"><h3>⚖️ Comparação</h3><table class="tbl"><tr><th>Cenário</th><th>Paga</th><th>Lucro*</th></tr>';
+    rs.forEach(function(x){ h+='<tr><td>'+(x===melhor?'🏆 ':'')+esc(x.c.nome||"Sem nome")+'<br><span class="small">'+x.k.pecas+' peças · '+R(x.k.custoCompleto)+' cada</span></td><td>'+R(x.k.total)+'</td><td class="'+(x.k.lucroTotal>=0?"pos":"neg")+'"><b>'+R(x.k.lucroTotal)+'</b></td></tr>'; });
+    h+='</table><div class="small mt">* Se vender tudo. 🏆 = o que dá mais lucro pra cada real gasto.</div></div>';
+  }
+  box.innerHTML=h;
+  cs.forEach(function(c){
+    var k=contaCenario(c), alvo=num(S.calc.margem)||30, cp=canalPrincipal();
+    var card=document.querySelector('[data-cen="'+c.id+'"]'); if(card) card.classList.toggle("best", !!(melhor && melhor.c===c && rs.length>1));
+    var fdl=document.getElementById("fdl_"+c.id); if(fdl) fdl.textContent=(k.freteGratis?"frete grátis":R(k.frete)+" de frete")+(k.desc>0?" · −"+R(k.desc):"");
+    (c.itens||[]).forEach(function(i){
+      var ci=document.getElementById("ci_"+i.id); if(!ci) return;
+      var q=Math.round(num(i.qtd)); if(!(q>0) || !(num(i.preco)>0)){ ci.innerHTML='Preencham quantidade e quanto paga.'; return; }
+      var ic=itemConta(i,k), mg=ic.venda>0?ic.lucro/ic.venda*100:0;
+      var s='Custa <b>'+R(ic.custo)+'</b> · lucro <b class="'+(ic.lucro>=0?"pos":"neg")+'">'+R(ic.lucro)+'</b> por peça ('+mg.toFixed(0)+'%)';
+      if(mg<alvo){ var pi=arredonda90(precoIdeal(cp, ic.custo, alvo)); if(pi) s+='<br>💡 Pra '+alvo+'% de margem, vender a <b>'+R(pi)+'</b>'; }
+      ci.innerHTML=s;
+    });
+    var el=document.getElementById("cr_"+c.id), elc=document.getElementById("cc_"+c.id), elm=document.getElementById("cm_"+c.id), elg=document.getElementById("cg_"+c.id);
+    if(!k.pecas){ if(el) el.innerHTML=''; if(elc) elc.innerHTML='<div class="small">Coloquem as camisetas primeiro.</div>'; if(elm) elm.innerHTML=''; if(elg) elg.innerHTML=''; return; }
+    if(el) el.innerHTML='<div class="grid g3 mt">'+kpi('Total a pagar',R(k.total))+kpi('Custo por peça',R(k.custoCompleto),'','tudo incluso')+kpi('Lucro se vender tudo',R(k.lucroTotal),k.lucroTotal>=0?'pos':'neg',(k.vendaTot>0?Math.round(k.lucroTotal/k.vendaTot*100):0)+'% de margem')+'</div>'+(k.pagaEm?'<div class="small mt" style="margin-bottom:8px">O pedido se paga com as primeiras <b style="color:var(--txt)">'+k.pagaEm+' vendas</b>. Depois disso é lucro. 🚀</div>':'');
+    if(elc){
+      var e='<div class="ln"><span>Camisetas ('+k.pecas+' peças)</span><span>'+R(k.sub)+'</span></div>';
+      if(k.desc>0) e+='<div class="ln"><span>(−) Descontos</span><span class="pos">−'+R(k.desc)+'</span></div>';
+      e+='<div class="ln"><span>+ Frete</span><span>'+R(k.frete)+'</span></div>';
+      e+='<div class="ln"><span><b style="color:var(--txt)">= Total a pagar</b></span><span><b>'+R(k.total)+'</b></span></div>';
+      e+='<div style="height:10px"></div><div class="small" style="color:var(--txt);font-weight:700">Custo de cada peça (média)</div>';
+      e+='<div class="ln"><span>Camiseta + frete</span><span>'+R(k.medio)+'</span></div>';
+      e+='<div class="ln"><span>+ DTF, embalagem e outros</span><span>'+R(k.extras)+'</span></div>';
+      e+='<div class="ln"><span>+ custos fixos (DAS etc.)</span><span>'+R(k.fixPeca)+'</span></div>';
+      e+='<div class="ln"><span><b style="color:var(--txt)">= Custo por peça</b></span><span><b>'+R(k.custoCompleto)+'</b></span></div>';
+      e+='<div style="height:10px"></div><div class="small" style="color:var(--txt);font-weight:700">Venda de cada peça (média)</div>';
+      e+='<div class="ln"><span>Preço de venda</span><span>'+R(k.vendaMedia)+'</span></div>';
+      e+='<div class="ln"><span>(−) Taxa '+cnObj(cp).n+'</span><span>−'+R(k.taxaMediaPeca)+'</span></div>';
+      e+='<div class="ln"><span>(−) Custo por peça</span><span>−'+R(k.custoCompleto)+'</span></div>';
+      e+='<div class="ln"><span><b style="color:var(--txt)">= Lucro por peça</b></span><span><b class="'+(k.lucroPeca>=0?"pos":"neg")+'">'+R(k.lucroPeca)+'</b></span></div>';
+      elc.innerHTML='<div class="canal">'+e+'</div>';
+    }
+    if(elm){
+      var limA=limiteAnual(), limMes=limA/12, maxMes=k.vendaMedia>0?Math.floor(limMes/k.vendaMedia):0, lsf=k.lucroPeca+k.fixPeca, fixMes=fixosTotal(), metaM=Math.round(pecasRef());
+      var linhas=[]; [20,metaM,maxMes].forEach(function(q){ if(q>0 && linhas.indexOf(q)<0) linhas.push(q); }); linhas.sort(function(a,b){ return a-b; });
+      var m='<table class="tbl"><tr><th>Vendendo por mês</th><th>Lucro do mês</th></tr>';
+      linhas.forEach(function(q){ var lm=q*lsf-fixMes; m+='<tr><td>'+q+' peças'+(q===maxMes?' <span class="small">(máximo do MEI)</span>':q===metaM?' <span class="small">(meta)</span>':'')+'</td><td class="'+(lm>=0?"pos":"neg")+'"><b>'+R(lm)+'</b></td></tr>'; });
+      m+='</table><div class="small mt">O MEI pode faturar até '+R(limA)+' por ano ('+R(limMes)+' por mês). Vendendo a '+R(k.vendaMedia)+' em média, dá até <b style="color:var(--txt)">'+maxMes+' camisetas por mês</b>.</div>';
+      m+='<label class="f mt" style="margin-bottom:0"><span>Limite considerado</span><select data-limmei><option value="81000"'+(limA===81000?' selected':'')+'>R$ 81 mil (regra atual)</option><option value="110000"'+(limA===110000?' selected':'')+'>R$ 110 mil (proposta pra 2027)</option></select></label>';
+      elm.innerHTML=m;
+    }
+    if(elg){
+      var g=''; (c.itens||[]).forEach(function(i){ var q=Math.round(num(i.qtd)); if(q<=0) return; g+='<div class="small mt">'+esc(i.desc||"Sem nome")+' · '+q+' peças</div><div class="grade">'+grade(q).map(function(x){ return '<div>'+x[1]+'<small>'+x[0]+'</small></div>'; }).join("")+'</div>'; });
+      elg.innerHTML=g+'<div class="small mt">Base: 15% P · 35% M · 35% G · 15% GG.</div>';
+    }
+    (c.combos||[]).forEach(function(cb){
+      var out=document.getElementById("cbr_"+cb.id); if(!out) return;
+      var q=Math.max(0,Math.round(num(cb.qtd))), pc=num(cb.preco), it=(c.itens||[]).find(function(i){ return i.id===cb.modelo; });
+      var uC, uV, uL; if(it){ var x=itemConta(it,k); uC=x.custo; uV=x.venda; uL=x.lucro; } else { uC=k.custoCompleto; uV=k.vendaMedia; uL=k.lucroPeca; }
+      if(!q){ out.innerHTML='Coloquem quantas camisetas.'; return; }
+      var normal=uV*q, custo=uC*q;
+      if(!(pc>0)){ out.innerHTML='Separadas sairiam '+R(normal)+'. Coloquem o preço do combo.'; return; }
+      var tx=taxaMediaEm(pc), lucro=pc-tx-custo, sep=uL*q, desc=normal-pc;
+      var r='Cliente economiza <b>'+R(desc)+'</b> ('+(normal>0?Math.round(desc/normal*100):0)+'%) · lucro do combo <b class="'+(lucro>=0?"pos":"neg")+'">'+R(lucro)+'</b> ('+Math.round(lucro/pc*100)+'%)';
+      r+='<br>'+(lucro>=sep?'✅ Rende '+R(lucro-sep)+' a mais que vender separado.':'Rende '+R(sep-lucro)+' a menos que separado, mas faz o cliente levar mais peças.');
+      var pmin=arredonda90(precoIdeal(cp, custo, alvo)); if(pmin && pmin>pc) r+='<br>💡 Pra '+alvo+'% de margem: <b>'+R(pmin)+'</b>.';
+      out.innerHTML=r;
+    });
+  });
 }
 
 /* ---------- render ---------- */
