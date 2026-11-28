@@ -325,6 +325,17 @@ nav.tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%
 .btile small{color:var(--mut);font-size:12.5px}
 .g4{grid-template-columns:1fr 1fr} .mb2{margin-bottom:14px}
 @media(min-width:1000px){ .btiles{grid-template-columns:repeat(4,1fr)} .btile{min-height:170px;padding:22px} .btile b{font-size:26px} .g4{grid-template-columns:repeat(4,1fr)} }
+.d4{border-top:3px solid var(--c)}
+.d4 .l{display:flex;align-items:center;gap:6px}.d4 .l i{width:9px;height:9px;border-radius:3px;background:var(--c);display:inline-block}
+.d4 .v{color:var(--c)}
+.leg4{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}
+.leg4 i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.ch4{display:flex;gap:6px;height:210px;align-items:stretch}
+.ch4-m{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border-radius:10px;padding:6px 2px 4px}
+.ch4-m:hover{background:rgba(255,255,255,.04)} .ch4-m.on{background:rgba(255,255,255,.07)}
+.ch4-b{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid var(--line)}
+.ch4-b i{flex:1;max-width:16px;min-height:2px;border-radius:4px 4px 1px 1px}
+.ch4-m span{font-size:11.5px;color:var(--mut)} .ch4-m.on span{color:var(--txt);font-weight:700}
 </style>
 </head>
 <body>
@@ -683,18 +694,33 @@ function telaFinCadastros(){
   var d={"cad-contas":plural(S.contas.length,"conta cadastrada","contas cadastradas"),"cad-fornecedores":plural(S.fornecedores.length,"fornecedor cadastrado","fornecedores cadastrados"),"cad-categorias":nCat+" categorias"};
   return pgTopo("Cadastros","Pesquise, edite ou crie novos.")+'<div class="tiles">'+CADS.map(function(c){ return tile(c[0],c[1],c[2],d[c[0]]); }).join('')+'</div>';
 }
+var DASH4=[["fat","Faturamento","#4ade80","vendas do mês"],["cus","Custos","#60a5fa","peças vendidas + taxas Shopee"],["des","Despesas","#fbbf24","DAS, anúncios, frete…"],["inv","Investimentos","#c084fc","prensa, máquinas"]];
+function valores4(r){ return [r.vendas, r.cmv+r.taxas, r.despTotal, r.inv]; }
+function grafico4(am){
+  var meses=[], base=new Date(+am.slice(0,4), +am.slice(5,7)-1, 1);
+  for(var i=5;i>=0;i--){ var dd=new Date(base.getFullYear(), base.getMonth()-i, 1); meses.push(dd.getFullYear()+"-"+String(dd.getMonth()+1).padStart(2,"0")); }
+  var vals=meses.map(function(m){ return valores4(resumoMes(m)); });
+  var mx=Math.max.apply(null,[1].concat(vals.map(function(v){ return Math.max.apply(null,v); })));
+  var h='<div class="card mt"><div class="row mb"><h3 style="margin:0">📊 Últimos 6 meses</h3><div class="leg4">'+DASH4.map(function(d){ return '<span><i style="background:'+d[2]+'"></i>'+d[1]+'</span>'; }).join('')+'</div></div><div class="ch4">';
+  meses.forEach(function(m,k){
+    h+='<div class="ch4-m'+(m===am?' on':'')+'" data-mesdash="'+m+'"><div class="ch4-b">'+vals[k].map(function(v,i){ return '<i style="height:'+(v/mx*100)+'%;background:'+DASH4[i][2]+'" title="'+DASH4[i][1]+': '+R(v)+'"></i>'; }).join('')+'</div><span>'+nomeMes(m)+'</span></div>';
+  });
+  return h+'</div><div class="small mt">Toque num mês pra ver os números dele lá em cima.</div></div>';
+}
 function telaDashboard(){
   contasLista();
   var am=mesSel, r=resumoMes(am), ant=resumoMes(mesAnterior(am)), cx=saldoCaixa(), lm=doMes(am);
   var h=pgTopo("Dashboard", mesExtenso(am)+' · '+plural(r.n,"lançamento","lançamentos"), selMes());
-  h+='<div class="grid g4">'+kpi('Entrou no mês',R(r.entradas),'pos')+kpi('Saiu no mês',R(r.saidas),'neg')+kpi('Saldo do mês',R(r.saldo),r.saldo>=0?'pos':'neg')+kpi('Caixa hoje',R(cx),cx>=0?'pos':'neg')+'</div>';
-  h+='<div class="grid g4 mt mb2">'+kpi('Faturamento',R(r.vendas),'',(varTag(r.vendas,ant.vendas)||''))+kpi('Lucro líquido',R(r.lucro),r.lucro>=0?'pos':'neg',(varTag(r.lucro,ant.lucro)||''))+kpi('Margem',r.vendas?r.margem.toFixed(0)+'%':'—')+kpi('Peças vendidas',r.pecas||'—')+'</div>';
+  var v4=valores4(r), v4a=valores4(ant);
+  h+='<div class="grid g4">'+DASH4.map(function(d,i){ return '<div class="stat d4" style="--c:'+d[2]+'"><div class="l"><i></i>'+d[1]+'</div><div class="v">'+R(v4[i])+'</div><div class="small">'+d[3]+(varTag(v4[i],v4a[i],i>0)?' · '+varTag(v4[i],v4a[i],i>0):'')+'</div></div>'; }).join('')+'</div>';
+  h+=grafico4(am);
+  h+='<div class="grid g4 mt mb2">'+kpi('Lucro líquido',R(r.lucro),r.lucro>=0?'pos':'neg',(varTag(r.lucro,ant.lucro)||''))+kpi('Margem',r.vendas?r.margem.toFixed(0)+'%':'—')+kpi('Caixa hoje',R(cx),cx>=0?'pos':'neg')+kpi('Peças vendidas',r.pecas||'—')+'</div>';
   var cs='<div class="card"><div class="row mb"><h3 style="margin:0">💳 Saldo por conta</h3><button class="btn sm ghost" data-ir="rel-contas">Detalhes</button></div>';
   S.contas.forEach(function(c){ var sd=saldoConta(c.id); cs+='<div class="row sub-cat" style="font-size:14px;padding:6px 0 6px 12px"><span>'+tipoConta(c)[2]+' '+esc(c.nome||"Sem nome")+'</span><b class="'+(sd>=0?"pos":"neg")+'">'+R(sd)+'</b></div>'; });
   var sem=S.lancamentos.filter(function(l){ return !nomeDe("contas",l.conta); }).reduce(function(a,l){ return a+sinal(l); },0);
   if(Math.abs(sem)>0.004) cs+='<div class="row sub-cat" style="font-size:14px;padding:6px 0 6px 12px"><span>Sem conta</span><b class="'+(sem>=0?"pos":"neg")+'">'+R(sem)+'</b></div>';
   cs+='</div>';
-  h+='<div class="cols2"><div>'+cardGrafico(am)+'</div><div>'+cs+cardLimite()+'</div></div>';
+  h+='<div class="cols2"><div>'+cs+'</div><div>'+cardLimite()+'</div></div>';
   if(lm.length) h+='<div class="cols2"><div>'+blocoCats("e",lm)+'</div><div>'+blocoCats("s",lm)+'</div></div>';
   return h;
 }
@@ -1664,9 +1690,10 @@ function render(){
 
 /* ---------- eventos ---------- */
 document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-novolanc],[data-editlanc],[data-novocad],[data-editcad],[data-delcad],[data-addfx],[data-delfx],[data-addcombo],[data-delcombo],[data-additem],[data-delitem],[data-addcen],[data-dupcen],[data-delcen],[data-sair],[data-logo],[data-copiarel],[data-addinv],[data-delinv],[data-copiaplano],[data-ir],[data-ck],[data-fase],[data-tipo],[data-del],[data-das],[data-csv],[data-salvaprod],[data-novoprod],[data-editprod],[data-delprod],[data-est],[data-venda],[data-fechar]");
+  var t=ev.target.closest("[data-mesdash],[data-novolanc],[data-editlanc],[data-novocad],[data-editcad],[data-delcad],[data-addfx],[data-delfx],[data-addcombo],[data-delcombo],[data-additem],[data-delitem],[data-addcen],[data-dupcen],[data-delcen],[data-sair],[data-logo],[data-copiarel],[data-addinv],[data-delinv],[data-copiaplano],[data-ir],[data-ck],[data-fase],[data-tipo],[data-del],[data-das],[data-csv],[data-salvaprod],[data-novoprod],[data-editprod],[data-delprod],[data-est],[data-venda],[data-fechar]");
   if(!t) return;
   var d=t.dataset;
+  if(d.mesdash){ mesSel=d.mesdash; render(); return; }
   if(d.novolanc!==undefined){ abrirModal(formLanc()); return; }
   if(d.editlanc){ var lE=S.lancamentos.find(function(l){ return l.id===d.editlanc; }); if(lE){ novoTipo=lE.tipo; abrirModal(formLanc(lE)); } return; }
   if(d.novocad){ contasLista(); abrirModal(formCad(d.novocad)); var fn=document.querySelector("#fCad [name=nome]"); if(fn) fn.focus(); return; }
