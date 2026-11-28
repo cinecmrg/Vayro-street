@@ -439,7 +439,7 @@ var FASES = [
  {t:"Organizar a casa", s:"Dinheiro separado = empresa saudável", passos:[
   ["contapj","Abrir conta PJ","Bancos digitais têm conta PJ grátis pra MEI. Use só pra empresa."],
   ["separar","Separar dinheiro pessoal do da empresa","Regra de ouro! Definam uma <b>retirada fixa</b> por mês (pró-labore) em vez de tirar dinheiro do caixa a toda hora."],
-  ["nota","Configurar o emissor de nota fiscal","Pra venda de produto é a <b>NF-e</b>. Dá pra emitir pelo sistema da Sefaz do estado ou por um sistema/ERP (muitos integram com Shopee e Shein)."],
+  ["nota","Configurar o emissor de nota fiscal","Pra venda de produto é a <b>NF-e</b>. Dá pra emitir pelo sistema da Sefaz do estado ou por um sistema/ERP (muitos integram com a Shopee)."],
   ["das","Colocar lembrete do DAS no dia 20","O DAS é o imposto mensal fixo do MEI. Vence <b>todo dia 20</b>, mesmo sem vendas no mês. Dá pra colocar em débito automático."],
   ["limite","Entender o limite do MEI","Pode faturar até <b>R$ 81 mil por ano</b> (média de R$ 6.750/mês). A aba Início mostra quanto já foi usado."]
  ]},
@@ -452,7 +452,6 @@ var FASES = [
  ]},
  {t:"Começar a vender", s:"Bora pra primeira venda!", passos:[
   ["shopee","Abrir a loja na Shopee como CNPJ","No <a href='https://seller.shopee.com.br' target='_blank'>Seller Center da Shopee</a>. Vendedor CNPJ tem vantagens e vende sem limite de pedidos sem taxa extra."],
-  ["shein","Pedir cadastro como vendedor na Shein","A Shein exige CNPJ e passa por aprovação (pode demorar). Procure “vender na Shein” e use só o site oficial."],
   ["redes","Criar Instagram e TikTok da marca","Mostre o treino com a camiseta, bastidores da estampa, lançamentos. Venda direta não paga comissão!"],
   ["parcerias","Fechar parcerias com academias e personais","Ofereça camisetas pra personal usar ou um cupom pros alunos da academia."],
   ["precos","Definir o preço de cada canal","Cada plataforma cobra diferente — use a aba Custos pra não perder dinheiro."],
@@ -462,16 +461,16 @@ var FASES = [
   ["r_lanc","Lançar todas as entradas e saídas","Toda compra e toda venda vai na aba Dinheiro. 5 minutinhos por dia evitam bagunça."],
   ["r_das","Pagar o DAS até o dia 20","Atrasar gera multa e juros, e pode tirar o direito a benefícios do INSS."],
   ["r_rel","Fazer o Relatório Mensal de Receitas","É obrigatório guardar (não precisa enviar): quanto vendeu no mês, com e sem nota. Os números da aba Dinheiro servem de base."],
-  ["r_rep","Conferir os repasses das plataformas","Compare o que a Shopee/Shein pagou com o que vocês esperavam receber."],
+  ["r_rep","Conferir os repasses das plataformas","Compare o que a Shopee pagou com o que vocês esperavam receber."],
   ["r_dasn","Declaração anual (DASN-SIMEI) até 31 de maio","Uma vez por ano, informa quanto a empresa faturou no ano anterior. É rápida e feita no Portal do Empreendedor."]
  ]}
 ];
 var TOTAL_PASSOS = FASES.reduce(function(a,f){return a+f.passos.length;},0);
 
-var CAT_E = ["Venda Shopee","Venda Shein","Venda direta / Instagram","Outras entradas"];
+var CAT_E = ["Venda Shopee","Venda direta / Instagram","Outras entradas"];
 var CAT_INV = "Investimento inicial (prensa, máquinas…)";
 var CAT_S = [CAT_INV,"Camisetas lisas","Estampa / insumos (DTF, tinta)","Embalagem e etiquetas","Frete / envio","Taxas de plataforma","DAS (imposto do MEI)","Anúncios / marketing","Equipamentos","Retirada da Rafa (pró-labore)","Outras saídas"];
-var CANAIS = [{id:"shopee",n:"Shopee",cat:"Venda Shopee",b:"o"},{id:"shein",n:"Shein",cat:"Venda Shein",b:"r"},{id:"direta",n:"Venda direta",cat:"Venda direta / Instagram",b:"b"}];
+var CANAIS = [{id:"shopee",n:"Shopee",cat:"Venda Shopee",b:"o"},{id:"direta",n:"Venda direta",cat:"Venda direta / Instagram",b:"b"}];
 
 /* ---------- cálculos ---------- */
 function taxa(canal, p){
@@ -568,7 +567,7 @@ function telaDinheiro(){
   var grupos = novoTipo==="e"?GRUPOS_E:GRUPOS_S;
   h+='<div class="card"><h3>➕ Novo lançamento</h3><div class="seg"><button data-tipo="e" class="'+(novoTipo==="e"?"on":"")+'">Entrada</button><button data-tipo="s" class="'+(novoTipo==="s"?"on out":"")+'">Saída</button></div>';
   h+='<form id="fLanc"><div class="grid g2"><label class="f"><span>Valor (R$)</span><input name="valor" inputmode="decimal" placeholder="0,00" required></label><label class="f"><span>Data</span><input type="date" name="data" value="'+hoje()+'" required></label></div>';
-  h+='<label class="f" style="margin-bottom:4px"><span>Categoria</span><select name="categoria">'+grupos.map(function(g){ return '<optgroup label="'+g.n+'">'+g.cats.map(function(c){ return '<option>'+c+'</option>'; }).join('')+'</optgroup>'; }).join('')+'</select></label>';
+  h+='<label class="f" style="margin-bottom:4px"><span>Categoria</span><select name="categoria">'+grupos.map(function(g){ return '<optgroup label="'+g.n+'">'+g.cats.filter(function(c){ return c!=="Venda Shein"; }).map(function(c){ return '<option>'+c+'</option>'; }).join('')+'</optgroup>'; }).join('')+'</select></label>';
   h+='<div class="small mb" id="catAjuda">'+esc(descCat(grupos[0].cats[0],novoTipo))+'</div>';
   h+='<label class="f"><span>Descrição (opcional)</span><input name="desc" placeholder="'+(novoTipo==="e"?"Ex.: 3 camisetas Shape Mode":"Ex.: 20 camisetas lisas")+'"></label>';
   if(novoTipo==="e") h+='<label class="chk"><input type="checkbox" name="nf"> Teve nota fiscal (NF-e)</label>';
@@ -620,8 +619,6 @@ function telaPrecos(soCalc){
     h+='<div class="small" style="margin-top:6px">'+lbl+'</div><div class="grid g2"><label class="f"><span>Comissão %</span><input inputmode="decimal" data-tx="sf'+i+'pct" value="'+f.pct+'"></label><label class="f"><span>Taxa fixa por item R$</span><input inputmode="decimal" data-tx="sf'+i+'fixa" value="'+f.fixa+'"></label></div>';
   });
   h+='<div class="small mb">A comissão da Shopee incide só no preço do produto (não no frete) e já inclui o programa de frete grátis.</div>';
-  h+='<h3 class="mt">Shein</h3><div class="grid g2"><label class="f"><span>Comissão %</span><input inputmode="decimal" data-tx="sheinPct" value="'+t.sheinPct+'"></label><label class="f"><span>Custo logístico por item R$</span><input inputmode="decimal" data-tx="sheinLog" value="'+t.sheinLog+'"></label></div>';
-  h+='<div class="small mb">Desde março/2026 a comissão é 18% na maioria das categorias e 20% em Moda Feminina (se for vender baby look nessa categoria, use 20%). Não tem taxa fixa por item. A Shein cobra um custo de logística por pedido conforme o peso: camiseta embalada costuma ficar na faixa de R$ 4 a R$ 5. Vendedor novo tem alguns meses sem comissão. Confiram os valores na Central do Vendedor.</div>';
   h+='<h3 class="mt">Venda direta (Instagram, academia)</h3><div class="grid g2"><label class="f"><span>Taxa maquininha/link %</span><input inputmode="decimal" data-tx="diretaPct" value="'+t.diretaPct+'"></label><label class="f"><span>Outro custo por venda R$</span><input inputmode="decimal" data-tx="diretaFixa" value="'+t.diretaFixa+'"></label></div>';
   h+='<div class="small">No Pix normalmente é 0%. No cartão, coloquem a taxa da maquininha.</div>';
   h+='</details></div>';
@@ -688,7 +685,7 @@ function formProduto(p){
   h+='<label class="f"><span>Quantidade em estoque</span><input name="estoque" inputmode="numeric" value="'+esc(p.estoque)+'"></label></div>';
   h+='<div class="canal"><b>Custo de UMA peça</b><div class="grid g2 mt">'+COMP_LBL.map(function(c){ return '<label class="f"><span>'+c[1]+' (R$)</span><input inputmode="decimal" name="comp_'+c[0]+'" value="'+esc(comp[c[0]]||"")+'" placeholder="0,00"></label>'; }).join("")+'</div>';
   h+='<div class="row"><span class="small">Custo total da peça</span><b id="pcTot">'+R(somaComp(comp))+'</b></div></div>';
-  h+='<div class="small" style="margin:10px 0 6px">Preço de venda</div><div class="grid g3"><label class="f"><span>Shopee</span><input name="pShopee" inputmode="decimal" value="'+esc(p.pShopee)+'"></label><label class="f"><span>Shein</span><input name="pShein" inputmode="decimal" value="'+esc(p.pShein)+'"></label><label class="f"><span>Direta</span><input name="pDireta" inputmode="decimal" value="'+esc(p.pDireta)+'"></label></div>';
+  h+='<div class="small" style="margin:10px 0 6px">Preço de venda</div><div class="grid g2"><label class="f"><span>Shopee</span><input name="pShopee" inputmode="decimal" value="'+esc(p.pShopee)+'"></label><label class="f"><span>Direta</span><input name="pDireta" inputmode="decimal" value="'+esc(p.pDireta)+'"></label></div>';
   h+='<div class="grid g2"><button type="button" class="btn ghost" data-fechar>Cancelar</button><button class="btn" type="submit">Salvar</button></div>';
   if(p.id) h+='<button type="button" class="btn danger full mt" data-delprod="'+p.id+'">Apagar produto</button>';
   h+='</form>';
@@ -740,7 +737,7 @@ var PERGUNTAS = [
  {t:"Os produtos", k:"produto", h:"Quais modelos e tecidos? Quantas estampas no lançamento? Quais tamanhos?", ex:"Ex.: Coleção 1 com 4 estampas, em camiseta dry fit e oversized de algodão, P ao GG. Depois, regatas."},
  {t:"O diferencial", k:"diferencial", h:"Por que alguém compraria de vocês e não de outra loja? (Dica: “preço baixo” sozinho não é diferencial — é guerra.)", ex:"Ex.: Estampas exclusivas criadas por nós, frases que a galera da academia fala de verdade, e tecido testado em treino."},
  {t:"Concorrentes", k:"concorrentes", h:"Pesquisem 3 a 5 lojas parecidas na Shopee e no Instagram. Anotem preço, o que fazem bem e o que os clientes reclamam nas avaliações.", ex:"Ex.: Loja X – R$ 59,90, muitas vendas, mas reclamam que a estampa racha. Loja Y – R$ 99, marca forte no Instagram."},
- {t:"Onde vão vender", k:"canais", h:"Quais canais e qual o papel de cada um?", ex:"Ex.: Shopee pra volume, Shein depois de aprovados, Instagram e academias pra venda direta (sem comissão)."},
+ {t:"Onde vão vender", k:"canais", h:"Quais canais e qual o papel de cada um?", ex:"Ex.: Shopee pra volume, Instagram e academias pra venda direta (sem comissão)."},
  {t:"Como vão divulgar", k:"divulgacao", h:"Redes sociais, parcerias, anúncios… Quanto pretendem gastar por mês?", ex:"Ex.: 3 vídeos por semana no TikTok/Reels mostrando treino, 2 personais parceiros com cupom, R$ 100/mês em anúncios na Shopee."},
  {t:"Fornecedores", k:"fornecedores", h:"De quem compram camiseta lisa, DTF/insumos e embalagem? Tenham sempre um plano B.", ex:"Ex.: Camiseta lisa – Fornecedor A (principal) e B (reserva). DTF – gráfica C, prazo de 3 dias."},
  {t:"Como produzem", k:"operacao", h:"O passo a passo do pedido até o envio. Quanto tempo leva cada camiseta?", ex:"Ex.: Pedido entra → separa camiseta → prensa (2 min) → dobra e embala → etiqueta de envio → posta no dia seguinte."},
@@ -777,7 +774,7 @@ function telaPlano(){
   function inp(attr,l,v,extra){return '<label class="f"><span>'+l+'</span><input inputmode="decimal" '+attr+' value="'+esc(v)+'"'+(extra||"")+'></label>';}
   h+='<div class="card"><h2>2. Os números</h2><div class="sub mb">A meta de vendas e o que ela significa em dinheiro. O custo de cada peça vem da aba Custos.</div>';
   h+='<div class="grid g2">'+inp('data-pn="pecasMes"','Meta de peças por mês',P.pecasMes)+inp('data-pn="preco"','Preço médio de venda (R$)',P.preco)+'</div>';
-  h+='<h3 class="mt">De onde vêm as vendas (%)</h3><div class="grid g3">'+inp('data-mix="shopee"','Shopee',P.mix.shopee)+inp('data-mix="shein"','Shein',P.mix.shein)+inp('data-mix="direta"','Direta',P.mix.direta)+'</div>';
+  h+='<h3 class="mt">De onde vêm as vendas (%)</h3><div class="grid g2">'+inp('data-mix="shopee"','Shopee',P.mix.shopee)+inp('data-mix="direta"','Direta',P.mix.direta)+'</div>';
   h+='<div id="mixAviso" class="small"></div>';
   h+='</div><div id="resPlano"></div>';
   // parte 3: investimento
@@ -787,7 +784,7 @@ function telaPlano(){
   });
   h+='<button class="btn sm ghost mb" data-addinv>+ Adicionar item</button>';
   h+=inp('data-pn="reserva"','Reserva de capital de giro (R$)',P.reserva);
-  h+='<div class="small">É o “colchão” pra pagar custos enquanto as plataformas não repassam o dinheiro (a Shopee e a Shein levam alguns dias pra liberar). Uma boa reserva cobre pelo menos 1 mês de custos.</div>';
+  h+='<div class="small">É o “colchão” pra pagar custos enquanto as plataformas não repassam o dinheiro (a Shopee leva alguns dias pra liberar). Uma boa reserva cobre pelo menos 1 mês de custos.</div>';
   h+='<div id="resInv" class="mt"></div></div>';
   h+='<div class="card"><h3>📤 Levar o plano pra fora</h3><div class="sub mb">Copia o plano inteiro em texto, pra colar num documento, mandar no WhatsApp ou levar numa conversa com o Sebrae ou um contador.</div><button class="btn full" data-copiaplano>Copiar plano completo</button></div>';
   h+='<div class="dica"><b>Dica:</b> o Sebrae tem atendimento gratuito pra quem está abrindo MEI e pode revisar esse plano com vocês. Vale muito a pena! 💡</div>';
@@ -833,7 +830,7 @@ function textoPlano(){
   PERGUNTAS.forEach(function(q,i){ L.push((i+1)+". "+q.t.toUpperCase()); L.push((t[q.k]||"").trim()||"(a preencher)"); L.push(""); });
   L.push("NÚMEROS");
   L.push("Meta: "+k.pecas+" peças/mês a "+R(k.preco)+" (preço médio)");
-  L.push("Canais: Shopee "+num(P.mix.shopee)+"% · Shein "+num(P.mix.shein)+"% · Direta "+num(P.mix.direta)+"%");
+  L.push("Canais: Shopee "+num(P.mix.shopee)+"% · Direta "+num(P.mix.direta)+"%");
   L.push("Custo por peça: "+R(k.custoVar)+" · Taxa média: "+R(k.taxaMedia)+" · Sobra por peça: "+R(k.lucroPeca));
   L.push("Custos fixos: "+R(k.fixos)+"/mês");
   L.push("Faturamento previsto: "+R(k.fatMes)+"/mês ("+R(k.fatAno)+"/ano)");
@@ -1080,7 +1077,7 @@ function recalcCompra(){
         r+='<br>Vendendo '+q+' separadas (em '+q+' pedidos) o lucro seria '+R(sep)+'. ';
         r+= dif>=0 ? '<span class="pos">O combo rende <b>'+R(dif)+' a mais</b> ✅</span>' : 'O combo rende <b>'+R(-dif)+' a menos</b>, mas pode valer a pena se fizer o cliente levar mais peças. 😉';
       }
-      var pmin=arredonda90(precoIdeal(CANAIS.filter(function(cn){return num(S.plano.mix[cn.id])>0;})[0] ? CANAIS.filter(function(cn){return num(S.plano.mix[cn.id])>0;})[0].id : "shein", custo, num(S.calc.margem)));
+      var pmin=arredonda90(precoIdeal(CANAIS.filter(function(cn){return num(S.plano.mix[cn.id])>0;})[0] ? CANAIS.filter(function(cn){return num(S.plano.mix[cn.id])>0;})[0].id : "shopee", custo, num(S.calc.margem)));
       if(pmin) r+='<br>💡 Pra ter '+num(S.calc.margem)+'% de margem no combo, cobre no mínimo <b>'+R(pmin)+'</b>.';
       out.innerHTML=r;
     });
@@ -1093,12 +1090,12 @@ if(CAT_E.indexOf(CAT_APORTE)<0) CAT_E.push(CAT_APORTE);
 var GRUPOS_S = [
  {k:"estoque", n:"🧺 Compra de estoque", d:"Camisetas lisas, DTF, embalagens. Sai do caixa agora, mas só vira custo quando a peça é vendida.", cats:["Camisetas lisas","Estampa / insumos (DTF, tinta)","Embalagem e etiquetas"]},
  {k:"despesa", n:"🧾 Despesas do mês", d:"Gastos pra loja funcionar. Entram direto no resultado do mês.", cats:["DAS (imposto do MEI)","Anúncios / marketing","Frete / envio","Outras saídas"]},
- {k:"taxa", n:"🏷️ Taxas de venda", d:"Comissões da Shopee/Shein. São lançadas sozinhas quando vocês registram uma venda.", cats:["Taxas de plataforma"]},
+ {k:"taxa", n:"🏷️ Taxas de venda", d:"Comissões da Shopee. São lançadas sozinhas quando vocês registram uma venda.", cats:["Taxas de plataforma"]},
  {k:"invest", n:"🏗️ Investimento", d:"Prensa, máquinas. Fica fora do lucro do mês e vai sendo pago pelo lucro das vendas.", cats:[CAT_INV,"Equipamentos"]},
  {k:"retirada", n:"👛 Retirada da Rafa", d:"Dinheiro que a Rafa tira pra ela (pró-labore). Não é custo da empresa, mas sai do caixa.", cats:[CAT_RET]}
 ];
 var GRUPOS_E = [
- {k:"venda", n:"💰 Vendas", d:"Conta no faturamento, no lucro e no limite do MEI.", cats:["Venda Shopee","Venda Shein","Venda direta / Instagram"]},
+ {k:"venda", n:"💰 Vendas", d:"Conta no faturamento, no lucro e no limite do MEI.", cats:["Venda Shopee","Venda direta / Instagram","Venda Shein"]},
  {k:"aporte", n:"🤝 Dinheiro da Rafa", d:"Dinheiro que a Rafa colocou na empresa. Entra no caixa, mas não é venda nem lucro.", cats:[CAT_APORTE]},
  {k:"outra", n:"➕ Outras entradas", d:"Entradas que não são venda (ex.: reembolso). Entram no resultado, mas não no limite do MEI.", cats:["Outras entradas"]}
 ];
@@ -1430,8 +1427,8 @@ document.addEventListener("click",function(ev){
     try{ navigator.clipboard.writeText(txt).then(function(){toast("Copiado! Cole no Excel ou Google Planilhas");},function(){toast("Não consegui copiar 😕");}); }catch(e){ toast("Não consegui copiar 😕"); }
     return;
   }
-  if(d.salvaprod){ var p={id:"",nome:"",modelo:"Algodão",comp:compPad(),pShopee:arredonda90(precoIdeal("shopee",custoPeca(),num(S.calc.margem)))||"",pShein:arredonda90(precoIdeal("shein",custoPeca(),num(S.calc.margem)))||"",pDireta:arredonda90(precoIdeal("direta",custoPeca(),num(S.calc.margem)))||"",estoque:0};
-    ["pShopee","pShein","pDireta"].forEach(function(k){ if(p[k]) p[k]=(+p[k]).toFixed(2); });
+  if(d.salvaprod){ var p={id:"",nome:"",modelo:"Algodão",comp:compPad(),pShopee:arredonda90(precoIdeal("shopee",custoPeca(),num(S.calc.margem)))||"",pDireta:arredonda90(precoIdeal("direta",custoPeca(),num(S.calc.margem)))||"",estoque:0};
+    ["pShopee","pDireta"].forEach(function(k){ if(p[k]) p[k]=(+p[k]).toFixed(2); });
     abrirModal(formProduto(p)); return; }
   if(d.novoprod!==undefined){ abrirModal(formProduto()); return; }
   if(d.editprod){ abrirModal(formProduto(S.produtos.find(function(p){return p.id===d.editprod;}))); return; }
@@ -1459,7 +1456,7 @@ document.addEventListener("submit",function(ev){
   }
   if(fid==="fProd"){
     var comp={}; COMP_LBL.forEach(function(c){ comp[c[0]]=num(f["comp_"+c[0]].value); });
-    var o={id:f.elements["id"].value||uid(),nome:f.nome.value.trim()||"Sem nome",modelo:f.modelo.value,comp:comp,custo:+somaComp(comp).toFixed(2),pShopee:num(f.pShopee.value),pShein:num(f.pShein.value),pDireta:num(f.pDireta.value),estoque:Math.max(0,Math.round(num(f.estoque.value)))};
+    var o={id:f.elements["id"].value||uid(),nome:f.nome.value.trim()||"Sem nome",modelo:f.modelo.value,comp:comp,custo:+somaComp(comp).toFixed(2),pShopee:num(f.pShopee.value),pDireta:num(f.pDireta.value),estoque:Math.max(0,Math.round(num(f.estoque.value)))};
     var i=S.produtos.findIndex(function(p){return p.id===o.id;});
     if(i>=0) S.produtos[i]=o; else S.produtos.push(o);
     salvar(); fecharModal(); aba="produtos"; try{location.hash="produtos";}catch(e){} render(); toast("Produto salvo! 👕");
