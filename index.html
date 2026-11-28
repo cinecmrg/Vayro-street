@@ -423,6 +423,14 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#f2f2ee;cursor:pointer;
 .cp-row{margin-bottom:8px}
 .cp-prev{margin:6px 0 14px}
 @media(max-width:520px){ .fi-top{grid-template-columns:96px 1fr;gap:12px} .fi-foto{width:96px;height:96px} .fi-res{grid-template-columns:1fr 1fr} .fi-res>div:last-child{grid-column:span 2} .cp-h,.cp-row{grid-template-columns:1fr 54px 84px 36px;gap:6px} .ppreco{font-size:17px} .bulk span{width:100%} }
+.sup-h,.sup-row{display:grid;grid-template-columns:200px 1fr 96px 40px;gap:8px;align-items:center}
+.sup-h{font-size:11.5px;color:var(--mut);margin-bottom:4px}
+.sup-row{margin-bottom:8px}
+.sup-b{display:flex;gap:6px;align-items:center;min-width:0}
+.sup-b input{min-width:0;flex:1}
+.sup-x{color:var(--mut)}
+.sup-c{text-align:right;line-height:1.15}.sup-c b{display:block;font-size:14px}.sup-c small{display:block;font-size:11px;color:var(--mut)}
+@media(max-width:520px){ .sup-h{display:none} .sup-row{grid-template-columns:1fr 36px;padding:10px;background:var(--card2);border-radius:12px} .sup-row .sup-i{grid-column:1} .sup-row .btn{grid-column:2;grid-row:1} .sup-b{grid-column:1/3} .sup-c{grid-column:1/3;text-align:left;display:flex;gap:8px;align-items:baseline} }
 </style>
 </head>
 <body>
@@ -704,7 +712,7 @@ function faturadoAno(){ var ano=String(new Date().getFullYear()); return S.lanca
 /* ---------- navegação ---------- */
 var ABAS=[["inicio",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',"Painel"],["dinheiro",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="1"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v6M18 9v6"/></svg>',"Financeiro"],["produtos",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.8-2 3-4 3s-3.5-1.2-4-3z"/></svg>',"Estoque"],["custos",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M8 6h8M8 11h2M12 11h0M14 11h2M8 15h2M14 15h2M8 18.5h2M14 18.5h2"/></svg>',"Custos"],["mais",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',"Mais"]];
 var SUBABAS=["etapas","plano","compra"];
-var FINABAS=["fin-produtos","fin-relatorios","fin-cadastros","dashboard","lancamentos","rel-resultado","rel-categorias","rel-vendas","rel-contas","rel-receitas","rel-ano","cad-contas","cad-fornecedores","cad-categorias"];
+var FINABAS=["cad-suprimentos","fin-produtos","fin-relatorios","fin-cadastros","dashboard","lancamentos","rel-resultado","rel-categorias","rel-vendas","rel-contas","rel-receitas","rel-ano","cad-contas","cad-fornecedores","cad-categorias"];
 function abaValida(h){ return ABAS.some(function(a){return a[0]===h;}) || SUBABAS.indexOf(h)>-1 || FINABAS.indexOf(h)>-1; }
 function alias(h){ return h==="precos"?"custos":h==="financeiro"?"dinheiro":h==="cadastros"?"fin-cadastros":h==="relatorio"?"rel-resultado":h; }
 var aba="inicio";
@@ -734,7 +742,7 @@ function telaEtapas(){
 }
 
 /* ---------- Financeiro ---------- */
-function contasLista(){ if(!Array.isArray(S.contas)) S.contas=[{id:"ct1",nome:"Conta da Rafa",tipo:"banco"},{id:"ct2",nome:"Conta PJ",tipo:"banco"}]; if(!Array.isArray(S.fornecedores)) S.fornecedores=[]; if(!Array.isArray(S.catsExtra)) S.catsExtra=[]; return S.contas; }
+function contasLista(){ if(!Array.isArray(S.insumos)) S.insumos=[{id:"in1",nome:"DTF",unidade:"metro",preco:"",rolo:58,aprov:90},{id:"in2",nome:"Embalagem + tag",unidade:"unidade",preco:0.35}]; if(!Array.isArray(S.contas)) S.contas=[{id:"ct1",nome:"Conta da Rafa",tipo:"banco"},{id:"ct2",nome:"Conta PJ",tipo:"banco"}]; if(!Array.isArray(S.fornecedores)) S.fornecedores=[]; if(!Array.isArray(S.catsExtra)) S.catsExtra=[]; return S.contas; }
 function nomeDe(lista,id){ if(!id) return ""; var x=(S[lista]||[]).find(function(o){ return o.id===id; }); return x ? (x.nome||"Sem nome") : ""; }
 var ultConta="", filt={}, busca={};
 function normTxt(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
@@ -767,7 +775,7 @@ var REL=[["rel-resultado","📊","Resultado do mês","Vendas, custos e lucro"],[
 var TIPOS_CONTA=[["banco","Conta bancária","🏦"],["digital","Carteira digital (Pix, Mercado Pago…)","📱"],["dinheiro","Dinheiro vivo","💵"]];
 function tipoConta(c){ return TIPOS_CONTA.find(function(t){ return t[0]===(c.tipo||"banco"); })||TIPOS_CONTA[0]; }
 
-var CADS=[["cad-contas","🏦","Contas"],["cad-fornecedores","🧺","Fornecedores"],["cad-categorias","🏷️","Categorias"]];
+var CADS=[["cad-contas","🏦","Contas"],["cad-fornecedores","🧺","Fornecedores"],["cad-categorias","🏷️","Categorias"],["cad-suprimentos","🎨","Suprimentos"]];
 function bigTile(id,ic,n,d){ return '<button class="btile" data-ir="'+id+'"><span class="btile-ic">'+ic+'</span><b>'+n+'</b><small>'+d+'</small></button>'; }
 function telaFinanceiro(){
   contasLista();
@@ -789,8 +797,13 @@ function normProd(p){
   return p;
 }
 function normProdutos(){ (S.produtos||[]).forEach(normProd); }
-function supTotal(p){ return (p.sup||[]).reduce(function(a,x){ return a+num(x.valor); },0); }
-function compLinhas(p){ normProd(p); return [["Custo médio da peça",num(p.cm)]].concat(p.sup.map(function(x){ return [x.nome||"Suprimento",num(x.valor)]; })); }
+var UNIDS=[["metro","Metro (ex.: DTF)"],["unidade","Unidade"]];
+function insumo(id){ return (S.insumos||[]).find(function(i){ return i.id===id; }); }
+function metrosDTF(ins,l,a){ var rolo=num(ins.rolo)||58, ap=(num(ins.aprov)||100)/100; return (num(l)*num(a))/(rolo*100)/ap; }
+function supValor(x){ var ins=x.ins&&insumo(x.ins); if(!ins) return num(x.valor); if(ins.unidade==="metro"){ var m=(num(x.larg)&&num(x.alt))?metrosDTF(ins,x.larg,x.alt):num(x.qtd); return m*num(ins.preco); } return num(x.qtd)*num(ins.preco); }
+function supNome(x){ var ins=x.ins&&insumo(x.ins); if(!ins) return x.nome||"Suprimento"; if(ins.unidade==="metro" && num(x.larg) && num(x.alt)) return ins.nome+" "+String(x.larg).replace(".",",")+"×"+String(x.alt).replace(".",",")+" cm"; return ins.nome; }
+function supTotal(p){ return (p.sup||[]).reduce(function(a,x){ return a+supValor(x); },0); }
+function compLinhas(p){ normProd(p); return [["Custo médio da peça",num(p.cm)]].concat(p.sup.map(function(x){ return [supNome(x),supValor(x)]; })); }
 var selP={};
 function thumb(p,cls){ return p.foto ? '<img class="'+(cls||"pth")+'" src="'+p.foto+'" alt="">' : '<div class="'+(cls||"pth")+' vazio">👕</div>'; }
 
@@ -819,7 +832,7 @@ function telaFinProdutos(){
 /* ficha */
 var FMODS=["Oversized","Baby look","Algodão","Dry fit","Regata","Cropped","Outro"];
 function fichaHtml(p){
-  var novo=!p||!p.id; p=normProd(p||{id:"",nome:"",modelo:"Oversized",cm:"",sup:[{id:uid(),nome:"DTF / estampa",valor:""},{id:uid(),nome:"Embalagem + tag",valor:""}],compras:[],pShopee:"",pDireta:"",estoque:0});
+  var novo=!p||!p.id; p=normProd(p||{id:"",nome:"",modelo:"Oversized",cm:"",sup:(contasLista(),S.insumos.map(function(i){ return {id:uid(),ins:i.id,nome:i.nome,qtd:1}; })),compras:[],pShopee:"",pDireta:"",estoque:0});
   contasLista();
   var v=function(x){ return x===undefined||x===null||x===""?"":(typeof x==="number"?(Number.isInteger(x)?String(x):x.toFixed(2)):String(x)).replace(".",","); };
   var h='<form id="fFicha"><input type="hidden" name="id" value="'+esc(p.id)+'"><input type="hidden" name="foto" value="'+esc(p.foto||"")+'">';
@@ -839,7 +852,7 @@ function fichaHtml(p){
   h+='<div class="grid g4"><label class="f"><span>Peso (g)</span><input name="peso" inputmode="decimal" value="'+v(p.peso)+'" placeholder="250"></label><label class="f"><span>Altura (cm)</span><input name="alt" inputmode="decimal" value="'+v(p.alt)+'" placeholder="3"></label><label class="f"><span>Largura (cm)</span><input name="larg" inputmode="decimal" value="'+v(p.larg)+'" placeholder="25"></label><label class="f"><span>Comprimento (cm)</span><input name="comp_cm" inputmode="decimal" value="'+v(p.compcm)+'" placeholder="30"></label></div>';
   h+='<label class="f"><span>SKU / código (opcional)</span><input name="sku" value="'+esc(p.sku||"")+'" placeholder="Ex.: OVS-PRETA-NPNG"></label><div class="small">A Shopee pede peso e medidas do pacote pra calcular o frete. O peso também serve pra dividir o frete das compras.</div></div>';
   // suprimentos
-  h+='<div class="fi-sec" data-fsec="sup"><div class="sub mb">O que vai em cada peça além da camiseta lisa. Valor por peça.</div><div id="supRows">'+p.sup.map(supRow).join('')+'</div><button type="button" class="btn sm ghost" data-addsup>+ Suprimento</button><div class="row mt"><span class="small">Total de suprimentos por peça</span><b id="supTot"></b></div></div>';
+  h+='<div class="fi-sec" data-fsec="sup"><div class="sub mb">O que vai em cada peça além da camiseta lisa. Escolha o suprimento: o <b>DTF</b> é calculado pelo tamanho da estampa (largura × altura) e pelo preço do metro. Frente e costas? Adicione duas linhas de DTF.</div>'+dtfAviso()+'<div class="sup-h"><span>Suprimento</span><span>Quantidade / tamanho</span><span>Por peça</span><span></span></div><div id="supRows">'+p.sup.map(supRow).join('')+'</div><button type="button" class="btn sm ghost" data-addsup>+ Suprimento</button><div class="row mt"><span class="small">Total de suprimentos por peça</span><b id="supTot"></b></div></div>';
   // compras
   if(!novo){
     var cs=p.compras.slice().sort(function(a,b){ return (b.data||"").localeCompare(a.data||""); });
@@ -853,10 +866,28 @@ function fichaHtml(p){
   if(!novo) h+='<button type="button" class="btn danger full mt" data-delprod="'+p.id+'">Excluir produto</button>';
   return h+'</form>';
 }
-function supRow(x){ return '<div class="fx sup-row"><input class="sup-n" value="'+esc(x.nome||"")+'" placeholder="Ex.: DTF"><input class="v sup-v" inputmode="decimal" value="'+(x.valor===""||x.valor===undefined?"":String(x.valor).replace(".",","))+'" placeholder="R$ 0,00"><button type="button" class="btn danger" data-delsup aria-label="Remover">✕</button></div>'; }
+function supCorpo(x,insId){
+  var ins=insId&&insumo(insId), v=function(z){ return z===undefined||z===""||z===null?"":String(z).replace(".",","); };
+  if(!ins) return '<input class="sup-n" value="'+esc(x.nome||"")+'" placeholder="Nome (ex.: Tag)"><input class="sup-v" inputmode="decimal" value="'+v(x.valor)+'" placeholder="R$ por peça">';
+  if(ins.unidade==="metro") return '<input class="sup-l" inputmode="decimal" value="'+v(x.larg)+'" placeholder="Largura cm"><span class="sup-x">×</span><input class="sup-a" inputmode="decimal" value="'+v(x.alt)+'" placeholder="Altura cm">';
+  return '<input class="sup-q" inputmode="decimal" value="'+v(x.qtd===undefined?1:x.qtd)+'" placeholder="Qtd por peça"><span class="small">'+esc(ins.unidade)+'(s) por peça</span>';
+}
+function dtfAviso(){ contasLista(); var semPreco=S.insumos.filter(function(i){ return !num(i.preco); }); return semPreco.length ? '<div class="dica" style="margin-bottom:10px">Falta o preço de: <b>'+semPreco.map(function(i){ return esc(i.nome); }).join(", ")+'</b>. Coloque em Financeiro → Cadastros → Suprimentos.</div>' : ''; }
+function supRow(x){
+  contasLista();
+  var opts='<option value="">Valor fixo</option>'+S.insumos.map(function(i){ return '<option value="'+i.id+'"'+(x.ins===i.id?' selected':'')+'>'+esc(i.nome)+(i.unidade==="metro"?' (por tamanho)':'')+'</option>'; }).join('');
+  return '<div class="sup-row"><select class="sup-i">'+opts+'</select><div class="sup-b">'+supCorpo(x,x.ins)+'</div><div class="sup-c"></div><button type="button" class="btn danger" data-delsup aria-label="Remover">✕</button></div>';
+}
+function lerSup(r){
+  var x={ins:r.querySelector(".sup-i").value}, g=function(c){ var e=r.querySelector(c); return e?e.value:""; };
+  if(!x.ins){ x.nome=g(".sup-n").trim(); x.valor=num(g(".sup-v")); }
+  else { var ins=insumo(x.ins); x.nome=ins?ins.nome:""; if(ins&&ins.unidade==="metro"){ x.larg=num(g(".sup-l"))||""; x.alt=num(g(".sup-a"))||""; } else x.qtd=num(g(".sup-q")); }
+  return x;
+}
 function prevFicha(){
   var f=document.getElementById("fFicha"); if(!f) return;
-  var sup=0; f.querySelectorAll(".sup-v").forEach(function(i){ sup+=num(i.value); });
+  var sup=0; f.querySelectorAll(".sup-row").forEach(function(r){ var x=lerSup(r), val=supValor(x), ins=x.ins&&insumo(x.ins), c=r.querySelector(".sup-c"); sup+=val;
+    if(c) c.innerHTML = ins ? (ins.unidade==="metro" ? ((x.larg&&x.alt)?'<small>'+metrosDTF(ins,x.larg,x.alt).toFixed(3).replace(".",",")+' m</small>':'') : '')+'<b>'+R(val)+'</b>'+(num(ins.preco)?'':'<small class="neg">sem preço</small>') : '<b>'+R(val)+'</b>'; });
   var st=document.getElementById("supTot"); if(st) st.textContent=R(sup);
   var custo=num(f.cm.value)+sup, pr=num(f.pShopee.value)||num(f.pDireta.value), tx=num(f.pShopee.value)?taxa("shopee",num(f.pShopee.value)):0, fx=fixoPorPeca(), lucro=pr-tx-custo-fx;
   var el=document.getElementById("fiRes");
@@ -874,7 +905,7 @@ function salvarFicha(f){
   p.nome=f.nome.value.trim()||"Sem nome"; p.modelo=f.modelo.value; p.estoque=Math.max(0,Math.round(num(f.estoque.value))); p.desc=f.desc.value.trim();
   p.foto=f.foto.value||""; p.forn=f.forn.value||""; p.cm=num(f.cm.value); p.pShopee=num(f.pShopee.value); p.pDireta=num(f.pDireta.value);
   p.cor=f.cor.value.trim(); p.tam=f.tam.value.trim(); p.peso=num(f.peso.value)||""; p.alt=num(f.alt.value)||""; p.larg=num(f.larg.value)||""; p.compcm=num(f.comp_cm.value)||""; p.sku=f.sku.value.trim();
-  p.sup=[]; f.querySelectorAll(".sup-row").forEach(function(r){ var n=r.querySelector(".sup-n").value.trim(), v=num(r.querySelector(".sup-v").value); if(n||v) p.sup.push({id:uid(),nome:n||"Suprimento",valor:v}); });
+  p.sup=[]; f.querySelectorAll(".sup-row").forEach(function(r){ var x=lerSup(r); if(x.ins||x.nome||x.valor){ x.id=uid(); if(!x.ins && !x.nome) x.nome="Suprimento"; p.sup.push(x); } });
   p.custo=+custoUnit(p).toFixed(2);
   salvar(); fecharModal(); render(); toast(novo?"Produto criado! 👕":"Produto salvo ✔");
 }
@@ -942,7 +973,7 @@ function formExcluirSel(ids){
 function telaFinRelatorios(){ return pgTopo("Relatórios","Escolha o relatório.")+'<div class="tiles">'+REL.map(function(r){ return tile(r[0],r[1],r[2],r[3]); }).join('')+'</div>'; }
 function telaFinCadastros(){
   contasLista(); var nCat=gruposDe("e").concat(gruposDe("s")).reduce(function(a,g){ return a+g.cats.length; },0);
-  var d={"cad-contas":plural(S.contas.length,"conta cadastrada","contas cadastradas"),"cad-fornecedores":plural(S.fornecedores.length,"fornecedor cadastrado","fornecedores cadastrados"),"cad-categorias":nCat+" categorias"};
+  var d={"cad-contas":plural(S.contas.length,"conta cadastrada","contas cadastradas"),"cad-fornecedores":plural(S.fornecedores.length,"fornecedor cadastrado","fornecedores cadastrados"),"cad-categorias":nCat+" categorias","cad-suprimentos":plural(S.insumos.length,"suprimento","suprimentos")+" · DTF por metro, embalagem…"};
   return pgTopo("Cadastros","Pesquise, edite ou crie novos.")+'<div class="tiles">'+CADS.map(function(c){ return tile(c[0],c[1],c[2],d[c[0]]); }).join('')+'</div>';
 }
 var DASH4=[["fat","Faturamento","#4ade80","vendas do mês"],["cus","Custos","#60a5fa","peças vendidas + taxas Shopee"],["des","Despesas","#fbbf24","DAS, anúncios, frete…"],["inv","Investimentos","#c084fc","prensa, máquinas"]];
@@ -1090,6 +1121,7 @@ function formLanc(l){
 
 /* cadastros */
 function usoCad(lista,o){
+  if(lista==="insumos") return S.produtos.filter(function(p){ return (p.sup||[]).some(function(x){ return x.ins===o.id; }); }).length;
   if(lista==="contas") return S.lancamentos.filter(function(l){ return l.conta===o.id; }).length;
   if(lista==="fornecedores") return S.lancamentos.filter(function(l){ return l.forn===o.id; }).length;
   return S.lancamentos.filter(function(l){ return l.tipo===o.tipo && l.categoria===o.nome; }).length;
@@ -1127,6 +1159,23 @@ function telaCadFornecedores(){
   h+=NADA+'</div><div class="small">O total é a soma das saídas marcadas com o fornecedor.</div>';
   return h;
 }
+function telaCadSuprimentos(){
+  contasLista();
+  var h=pgTopo("Suprimentos","O que vai em cada peça além da camiseta. O preço daqui entra no custo de todos os produtos.",'<button class="btn" data-novocad="insumos">+ Novo suprimento</button>');
+  var fU=fv("su","todos");
+  h+=barraBusca("ins","Pesquisar suprimento…", selFiltro("su",[["todos","Todos"]].concat(UNIDS),"Como compra"));
+  var lista=S.insumos.filter(function(i){ return fU==="todos"||i.unidade===fU; });
+  h+='<div class="card">';
+  if(!lista.length) h+='<div class="empty">Nenhum suprimento.</div>';
+  lista.forEach(function(i){
+    var n=usoCad("insumos",i), met=i.unidade==="metro";
+    h+='<div class="item click" data-editcad="insumos|'+i.id+'" data-q="'+esc(normTxt(i.nome))+'"><div class="ic-b">'+(met?'🎨':'📦')+'</div><div class="i"><b>'+esc(i.nome)+'</b><small>'+(met?'por metro · rolo de '+(num(i.rolo)||58)+' cm · aproveitamento '+(num(i.aprov)||100)+'%':'por unidade')+' · usado em '+plural(n,"produto","produtos")+'</small></div><div class="val">'+(num(i.preco)?R(num(i.preco))+'<span class="small">/'+(met?'m':'un')+'</span>':'<span class="neg">sem preço</span>')+'</div><span class="tile-go">›</span></div>';
+  });
+  h+=NADA+'</div>';
+  var d=S.insumos.find(function(i){ return i.unidade==="metro" && num(i.preco); });
+  if(d) h+='<div class="dica">📐 Exemplo com o <b>'+esc(d.nome)+'</b> a '+R(num(d.preco))+'/m: estampa de 28×35 cm gasta uns '+metrosDTF(d,28,35).toFixed(2).replace(".",",")+' m = <b>'+R(metrosDTF(d,28,35)*num(d.preco))+'</b> por peça. Uma estampa pequena de 10×10 cm sai '+R(metrosDTF(d,10,10)*num(d.preco))+'.</div>';
+  return h;
+}
 function telaCadCategorias(){
   contasLista();
   var h=pgTopo("Categorias","Como os lançamentos são organizados. As padrão já vêm prontas.",'<button class="btn" data-novocad="catsExtra">+ Nova categoria</button>');
@@ -1153,10 +1202,16 @@ function telaCadCategorias(){
 }
 function formCad(lista,o){
   o=o||{}; var ed=!!o.id;
-  var T={contas:["Nova conta","Editar conta"],fornecedores:["Novo fornecedor","Editar fornecedor"],catsExtra:["Nova categoria","Editar categoria"]}[lista];
+  var T={insumos:["Novo suprimento","Editar suprimento"],contas:["Nova conta","Editar conta"],fornecedores:["Novo fornecedor","Editar fornecedor"],catsExtra:["Nova categoria","Editar categoria"]}[lista];
   var h='<h2 class="mb">'+T[ed?1:0]+'</h2><form id="fCad"><input type="hidden" name="lista" value="'+lista+'"><input type="hidden" name="id" value="'+esc(o.id||"")+'">';
   var campo=function(n,rot,ph,req){ return '<label class="f"><span>'+rot+'</span><input name="'+n+'" value="'+esc(o[n]||"")+'" placeholder="'+ph+'"'+(req?' required':'')+'></label>'; };
-  if(lista==="contas"){
+  if(lista==="insumos"){
+    var vv=function(z){ return z===undefined||z===""?"":String(z).replace(".",","); };
+    h+=campo("nome","Nome","Ex.: DTF, Embalagem, Tag",true);
+    h+='<div class="grid g2"><label class="f"><span>Como compra</span><select name="unidade">'+UNIDS.map(function(u){ return '<option value="'+u[0]+'"'+((o.unidade||"unidade")===u[0]?' selected':'')+'>'+u[1]+'</option>'; }).join('')+'</select></label><label class="f"><span>Preço (R$ por metro ou unidade)</span><input name="preco" inputmode="decimal" value="'+vv(o.preco)+'" placeholder="0,00"></label></div>';
+    h+='<div class="grid g2"><label class="f"><span>Largura do rolo (cm)</span><input name="rolo" inputmode="decimal" value="'+vv(o.rolo||58)+'"></label><label class="f"><span>Aproveitamento do rolo (%)</span><input name="aprov" inputmode="decimal" value="'+vv(o.aprov||90)+'"></label></div>';
+    h+='<div class="small mb">Rolo e aproveitamento só valem pra quem compra por metro (DTF). O painel calcula quantos metros cada estampa gasta: largura × altura ÷ largura do rolo, com uma folga pelo espaço que sobra entre as estampas (aproveitamento).</div>';
+  } else if(lista==="contas"){
     h+=campo("nome","Nome da conta","Ex.: Conta PJ Nubank",true);
     h+='<label class="f"><span>Tipo</span><select name="tipo">'+TIPOS_CONTA.map(function(t){ return '<option value="'+t[0]+'"'+((o.tipo||"banco")===t[0]?' selected':'')+'>'+t[2]+' '+t[1]+'</option>'; }).join('')+'</select></label>';
     h+=campo("obs","Observação (opcional)","Ex.: agência 0001, chave Pix…");
@@ -1257,7 +1312,7 @@ function telaRelAno(){
   h+='<div class="dica mt" style="margin-bottom:0"><b>Declaração anual (DASN-SIMEI):</b> o total de vendas de '+ano+' é o número que vocês informam na declaração, entregue até <b>31 de maio de '+(+ano+1)+'</b> no Portal do Empreendedor.</div></div>';
   return h;
 }
-var TELAS_FIN={dinheiro:telaFinanceiro,"fin-produtos":telaFinProdutos,"fin-relatorios":telaFinRelatorios,"fin-cadastros":telaFinCadastros,dashboard:telaDashboard,lancamentos:telaLancamentos,"rel-resultado":telaRelResultado,"rel-categorias":telaRelCategorias,"rel-vendas":telaRelVendas,"rel-contas":telaRelContas,"rel-receitas":telaRelReceitas,"rel-ano":telaRelAno,"cad-contas":telaCadContas,"cad-fornecedores":telaCadFornecedores,"cad-categorias":telaCadCategorias};
+var TELAS_FIN={dinheiro:telaFinanceiro,"fin-produtos":telaFinProdutos,"fin-relatorios":telaFinRelatorios,"fin-cadastros":telaFinCadastros,dashboard:telaDashboard,lancamentos:telaLancamentos,"rel-resultado":telaRelResultado,"rel-categorias":telaRelCategorias,"rel-vendas":telaRelVendas,"rel-contas":telaRelContas,"rel-receitas":telaRelReceitas,"rel-ano":telaRelAno,"cad-contas":telaCadContas,"cad-fornecedores":telaCadFornecedores,"cad-categorias":telaCadCategorias,"cad-suprimentos":telaCadSuprimentos};
 
 function telaPrecos(soCalc){
   var c=S.calc;
@@ -2105,7 +2160,7 @@ document.addEventListener("submit",function(ev){
         oC.nome=nome; oC.tipo=tpC; oC.grupo=grC;
       } else arr.push({id:uid(),tipo:tpC,grupo:grC,nome:nome});
     } else {
-      var dd={nome:nome}; ["tipo","obs","produto","contato"].forEach(function(k){ if(f.elements[k]) dd[k]=f.elements[k].value.trim(); });
+      var dd={nome:nome}; ["tipo","obs","produto","contato","unidade"].forEach(function(k){ if(f.elements[k]) dd[k]=f.elements[k].value.trim(); }); ["preco","rolo","aprov"].forEach(function(k){ if(f.elements[k]) dd[k]=num(f.elements[k].value); });
       if(oC) Object.assign(oC,dd); else arr.push(Object.assign({id:uid()},dd));
     }
     salvar(); fecharModal(); render(); toast(oC?"Alterado ✔":"Cadastrado ✔"); return;
@@ -2164,6 +2219,7 @@ document.addEventListener("change",function(ev){
   if(d.selp){ if(t.checked) selP[d.selp]=1; else delete selP[d.selp]; render(); }
   if(d.selall!==undefined){ var vis=Array.prototype.filter.call(document.querySelectorAll("main [data-selp]"),function(c){ return c.closest(".pitem").style.display!=="none"; }); vis.forEach(function(c){ if(t.checked) selP[c.dataset.selp]=1; else delete selP[c.dataset.selp]; }); render(); }
   if(t.closest && t.closest("#fCompra")) prevCompra();
+  if(t.classList && t.classList.contains("sup-i")){ var rw=t.closest(".sup-row"); rw.querySelector(".sup-b").innerHTML=supCorpo({},t.value); prevFicha(); }
   if(t.id==="fotoIn" && t.files && t.files[0]){ fotoReduzida(t.files[0],function(url){ var f=document.getElementById("fFicha"); if(!f) return; f.foto.value=url; var im=document.getElementById("fiImg"); if(im) im.outerHTML='<img id="fiImg" src="'+url+'" alt="">'; }); }
   if(d.pt){ S.plano.textos[d.pt]=t.value; salvar(); var q=t.closest(".pq"); if(q){ var okEl=q.querySelector(".ok"); var ok=t.value.trim().length>=10; if(ok&&!okEl){ q.querySelector(".q").insertAdjacentHTML("beforeend",'<span class="ok">✓</span>'); } if(!ok&&okEl) okEl.remove(); } var pn=nivelPlano(), en=document.getElementById("planoN"), eb=document.getElementById("planoBar"); if(en) en.textContent=pn+"/"+PERGUNTAS.length; if(eb) eb.style.width=Math.round(pn/PERGUNTAS.length*100)+"%"; }
   if(d.pn||d.mix||d.inv||d.cf||d.ci||d.cb) salvar();
