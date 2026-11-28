@@ -384,6 +384,9 @@ nav.tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%
 .lrg-c:hover{background:rgba(255,255,255,.03)} .lrg-c.on{background:rgba(255,255,255,.06)}
 .lrg-m{display:flex;margin-top:6px}
 .lrg-m span{flex:1;text-align:center;font-size:11.5px;color:var(--mut)} .lrg-m span.on{color:var(--txt);font-weight:700}
+.pr-l{text-align:right;white-space:nowrap}.pr-l b{display:block;font-size:15px}.pr-l small{color:var(--mut);font-size:11.5px}
+.btiles .btile:last-child:nth-child(odd){grid-column:span 2}
+@media(min-width:1000px){ .btiles{grid-template-columns:repeat(5,1fr)} .btiles .btile:last-child:nth-child(odd){grid-column:auto} .btile b{font-size:23px} }
 </style>
 </head>
 <body>
@@ -665,7 +668,7 @@ function faturadoAno(){ var ano=String(new Date().getFullYear()); return S.lanca
 /* ---------- navegação ---------- */
 var ABAS=[["inicio",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',"Painel"],["dinheiro",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="1"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v6M18 9v6"/></svg>',"Financeiro"],["produtos",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.8-2 3-4 3s-3.5-1.2-4-3z"/></svg>',"Estoque"],["custos",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M8 6h8M8 11h2M12 11h0M14 11h2M8 15h2M14 15h2M8 18.5h2M14 18.5h2"/></svg>',"Custos"],["mais",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',"Mais"]];
 var SUBABAS=["etapas","plano","compra"];
-var FINABAS=["fin-relatorios","fin-cadastros","dashboard","lancamentos","rel-resultado","rel-categorias","rel-vendas","rel-contas","rel-receitas","rel-ano","cad-contas","cad-fornecedores","cad-categorias"];
+var FINABAS=["fin-produtos","fin-relatorios","fin-cadastros","dashboard","lancamentos","rel-resultado","rel-categorias","rel-vendas","rel-contas","rel-receitas","rel-ano","cad-contas","cad-fornecedores","cad-categorias"];
 function abaValida(h){ return ABAS.some(function(a){return a[0]===h;}) || SUBABAS.indexOf(h)>-1 || FINABAS.indexOf(h)>-1; }
 function alias(h){ return h==="precos"?"custos":h==="financeiro"?"dinheiro":h==="cadastros"?"fin-cadastros":h==="relatorio"?"rel-resultado":h; }
 var aba="inicio";
@@ -733,7 +736,25 @@ function bigTile(id,ic,n,d){ return '<button class="btile" data-ir="'+id+'"><spa
 function telaFinanceiro(){
   contasLista();
   var h='<div class="pg-h"><h1 class="pg-t">Financeiro</h1><div class="sub">Tudo que entra e sai da Vayro.</div></div>';
-  h+='<div class="btiles">'+bigTile("lancamentos","💸","Lançamentos",plural(S.lancamentos.length,"lançamento","lançamentos"))+bigTile("fin-relatorios","📑","Relatórios",REL.length+" relatórios")+bigTile("fin-cadastros","🗃️","Cadastros","Contas, fornecedores e categorias")+bigTile("dashboard","📊","Dashboard","Visão geral do mês")+'</div>';
+  h+='<div class="btiles">'+bigTile("lancamentos","💸","Lançamentos",plural(S.lancamentos.length,"lançamento","lançamentos"))+bigTile("fin-relatorios","📑","Relatórios",REL.length+" relatórios")+bigTile("fin-cadastros","🗃️","Cadastros","Contas, fornecedores e categorias")+bigTile("dashboard","📊","Dashboard","Visão geral do mês")+bigTile("fin-produtos","👕","Produtos",plural(S.produtos.length,"produto","produtos")+" · custo, lucro e vendas")+'</div>';
+  return h;
+}
+function vendidosProd(id){ var q=0,v=0; S.lancamentos.forEach(function(l){ if(l.prod===id && l.tipo==="e"){ q+=num(l.qtd)||0; v+=num(l.valor); } }); return {q:q,v:v}; }
+function telaFinProdutos(){
+  var h=pgTopo("Produtos","Quanto cada camiseta custa, deixa de lucro e já vendeu.",'<button class="btn" data-novoprod>+ Novo produto</button>');
+  var fE=fv("pe","todos"), fO=fv("po","vendidos");
+  h+=barraBusca("prods","Pesquisar produto ou modelo…", selFiltro("pe",[["todos","Todos"],["com","Com estoque"],["sem","Sem estoque"],["baixa","Margem abaixo de 15%"]],"Filtro")+selFiltro("po",[["vendidos","Mais vendidos"],["lucro","Maior lucro por peça"],["estoque","Mais estoque"],["az","Nome (A–Z)"]],"Ordem"));
+  var lista=S.produtos.map(function(p){ return {p:p,k:contaProd(p),s:vendidosProd(p.id)}; }).filter(function(x){ var q=num(x.p.estoque); return fE==="todos"||(fE==="com"?q>0:fE==="sem"?q<=0:x.k.margem<15); });
+  lista.sort(function(a,b){ return fO==="lucro"?b.k.lucro-a.k.lucro : fO==="estoque"?num(b.p.estoque)-num(a.p.estoque) : fO==="az"?String(a.p.nome).localeCompare(String(b.p.nome)) : (b.s.q-a.s.q)||(b.s.v-a.s.v); });
+  var est=estoqueResumo(), totV=S.produtos.reduce(function(a,p){ return a+vendidosProd(p.id).v; },0);
+  h+='<div class="grid g4 mb2">'+kpi('Produtos',S.produtos.length)+kpi('Peças em estoque',est.pecas)+kpi('Estoque a preço de custo',R(est.custo))+kpi('Já vendido (total)',R(totV),'pos')+'</div>';
+  h+='<div class="card">';
+  if(!lista.length) h+='<div class="empty">'+(S.produtos.length?'Nenhum produto com esse filtro.':'Nenhum produto cadastrado ainda.')+'</div>';
+  lista.forEach(function(x){
+    var p=x.p, k=x.k, q=num(p.estoque);
+    h+='<div class="item click" data-editprod="'+p.id+'" data-q="'+esc(normTxt([p.nome,p.modelo].join(" ")))+'"><div class="ic-b">👕</div><div class="i"><b>'+esc(p.nome||"Sem nome")+(p.modelo?' <span class="small">· '+esc(p.modelo)+'</span>':'')+'</b><small>Custo '+R(k.custo)+' · Preço '+(k.preco?R(k.preco):'—')+' · Taxa '+R(k.taxa)+' · '+(q>0?q+' em estoque':'<span class="neg">sem estoque</span>')+' · '+(x.s.q?x.s.q+' vendida'+(x.s.q!==1?'s':'')+' ('+R(x.s.v)+')':'nenhuma venda')+'</small></div><div class="pr-l"><b class="'+(k.lucro>=0?"pos":"neg")+'">'+R(k.lucro)+'</b><small>lucro/peça · '+(k.preco?k.margem.toFixed(0)+'%':'—')+'</small></div><span class="tile-go">›</span></div>';
+  });
+  h+=NADA+'</div><div class="small">Lucro por peça = preço − taxa da Shopee − custo da peça − parte dos custos fixos ('+R(fixoPorPeca())+' por peça). Toque num produto pra editar.</div>';
   return h;
 }
 function telaFinRelatorios(){ return pgTopo("Relatórios","Escolha o relatório.")+'<div class="tiles">'+REL.map(function(r){ return tile(r[0],r[1],r[2],r[3]); }).join('')+'</div>'; }
@@ -1054,7 +1075,7 @@ function telaRelAno(){
   h+='<div class="dica mt" style="margin-bottom:0"><b>Declaração anual (DASN-SIMEI):</b> o total de vendas de '+ano+' é o número que vocês informam na declaração, entregue até <b>31 de maio de '+(+ano+1)+'</b> no Portal do Empreendedor.</div></div>';
   return h;
 }
-var TELAS_FIN={dinheiro:telaFinanceiro,"fin-relatorios":telaFinRelatorios,"fin-cadastros":telaFinCadastros,dashboard:telaDashboard,lancamentos:telaLancamentos,"rel-resultado":telaRelResultado,"rel-categorias":telaRelCategorias,"rel-vendas":telaRelVendas,"rel-contas":telaRelContas,"rel-receitas":telaRelReceitas,"rel-ano":telaRelAno,"cad-contas":telaCadContas,"cad-fornecedores":telaCadFornecedores,"cad-categorias":telaCadCategorias};
+var TELAS_FIN={dinheiro:telaFinanceiro,"fin-produtos":telaFinProdutos,"fin-relatorios":telaFinRelatorios,"fin-cadastros":telaFinCadastros,dashboard:telaDashboard,lancamentos:telaLancamentos,"rel-resultado":telaRelResultado,"rel-categorias":telaRelCategorias,"rel-vendas":telaRelVendas,"rel-contas":telaRelContas,"rel-receitas":telaRelReceitas,"rel-ano":telaRelAno,"cad-contas":telaCadContas,"cad-fornecedores":telaCadFornecedores,"cad-categorias":telaCadCategorias};
 
 function telaPrecos(soCalc){
   var c=S.calc;
@@ -1893,7 +1914,7 @@ document.addEventListener("submit",function(ev){
     var o={id:f.elements["id"].value||uid(),nome:f.nome.value.trim()||"Sem nome",modelo:f.modelo.value,comp:comp,custo:+somaComp(comp).toFixed(2),pShopee:num(f.pShopee.value),pDireta:num(f.pDireta.value),estoque:Math.max(0,Math.round(num(f.estoque.value)))};
     var i=S.produtos.findIndex(function(p){return p.id===o.id;});
     if(i>=0) S.produtos[i]=o; else S.produtos.push(o);
-    salvar(); fecharModal(); aba="produtos"; try{location.hash="produtos";}catch(e){} render(); toast("Produto salvo! 👕");
+    salvar(); fecharModal(); if(aba!=="fin-produtos"){ aba="produtos"; try{location.hash="produtos";}catch(e){} } render(); toast("Produto salvo! 👕");
   }
   if(fid==="fVenda"){
     var prod=S.produtos.find(function(p){return p.id===f.prod.value;}); if(!prod) return;
